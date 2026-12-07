@@ -2,13 +2,7 @@
 <html lang="pt-PT"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Treino</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0c0d0f">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Treino">
+<meta name="claude:search" content="App pessoal de ginásio em tema escuro para registar dias de treino, exercícios, séries, reps e cargas, com fotos. Separador de avaliação quinzenal com peso, três fotos do corpo, gráfico de peso e um cruzamento peso × cargas que diz se a evolução vai no bom caminho. Parecido com um caderno de treino ou tracker de progresso.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -108,6 +102,19 @@ select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:
 .cmpg .cell img{width:100%;height:100%;object-fit:cover}
 .hist .card h2{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .stat b .up{color:var(--bad);font-size:inherit}.stat b .dn{color:#5fd38d;font-size:inherit}.up{color:var(--bad)}.dn{color:#5fd38d}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:4px;margin-bottom:10px}
+.seg button{background:none;border:0;border-radius:9px;min-height:40px;font-weight:600;color:var(--mu);cursor:pointer}
+.seg button.on{background:var(--pn2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ac)}
+.diag{border-radius:12px;padding:12px;margin:0 0 12px;border:1px solid var(--ln);background:var(--bg);display:flex;flex-direction:column;gap:2px}
+.diag b{font-family:"Barlow Condensed",sans-serif;font-size:22px;line-height:1.1}
+.diag.g{border-color:#2f6b47}.diag.g b{color:#5fd38d}
+.diag.y{border-color:#7a5a1c}.diag.y b{color:#f5c04a}
+.diag.r{border-color:#7a2e2e}.diag.r b{color:var(--bad)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mu);margin-bottom:4px}
+.leg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.exl{display:flex;flex-direction:column;gap:4px;margin-top:10px}
+.exl div{display:flex;justify-content:space-between;gap:8px;background:var(--pn2);border-radius:8px;padding:8px 12px;font-size:15px}
+.exl b{white-space:nowrap}
 .poses,.cmpg{max-width:520px}
 </style>
 <div id="v"></div>
@@ -123,7 +130,7 @@ const num=s=>{const n=parseFloat(String(s).replace(',','.'));return isNaN(n)?nul
 const r1=n=>+(+n).toFixed(1),fk=n=>r1(n).toLocaleString('pt-PT');
 const E=(n,s)=>({id:uid(),n,s});
 const def=()=>({v:1,days:[{id:uid(),n:'Treino A',ex:[E('Supino reto','4×10'),E('Remada curvada','4×10')]}],logs:{},checks:[]});
-let S=def(),cur=null,doc=null,assets=null,tm,editing=null,armed=null,busy=null,tab='t',draft={},dbusy=null,cA='',cB='',ro=null;
+let S=def(),cur=null,doc=null,assets=null,tm,editing=null,armed=null,busy=null,tab='t',draft={},dbusy=null,cA='',cB='',ro=null,ro2=null,dper='l';
 const POSES=[['f','Frente'],['c','Costas'],['l','Lado']];
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const ddiff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
@@ -208,6 +215,7 @@ function vAval(){
  if(W.length){const f=W[0],l=W[W.length-1],pv=W[W.length-2],dt=r1(l.w-f.w),dl=pv?r1(l.w-pv.w):null,sg=n=>`<span class="${n>0?'up':n<0?'dn':''}">${n>0?'+':''}${fk(n)} kg</span>`;
   h+=`<div class="card"><h2>Evolução do peso</h2><div class="kpis"><div class="stat"><b>${fk(l.w)} kg</b><span>atual (${fd(l.d)})</span></div><div class="stat"><b>${dl==null?'–':sg(dl)}</b><span>desde a anterior</span></div><div class="stat"><b>${W.length>1?sg(dt):'–'}</b><span>desde o início</span></div></div>
   ${W.length>1?'<div class="fig" id="wfig"><svg id="wsvg" role="img" aria-label="Gráfico da evolução do peso"></svg></div>':'<p class="mu sm">O gráfico aparece a partir da segunda avaliação com peso.</p>'}</div>`}
+ h+=vPF(C);
  if(C.length>=2){if(!C.find(c=>c.id==cA))cA=C[0].id;if(!C.find(c=>c.id==cB))cB=last.id;
   const a=C.find(c=>c.id==cA),b=C.find(c=>c.id==cB),opt=s=>C.map(c=>`<option value="${c.id}" ${c.id==s?'selected':''}>${fd(c.d)}${c.w!=null?' · '+fk(c.w)+' kg':''}</option>`).join(''),
   cell=(c,k)=>{const im=c.p&&c.p[k],s=im?src(im):'';return `<div class="cell">${s?`<img src="${esc(s)}" alt="" loading="lazy">`:'Sem foto'}</div>`};
@@ -235,10 +243,67 @@ function drawChart(){const s=$('wsvg'),box=$('wfig');if(!s||!box)return;
  s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=g;
  if(ro)ro.disconnect();ro=new ResizeObserver(()=>{if(box.clientWidth!=W)drawChart()});ro.observe(box)}
 
+// Peso × cargas: força estimada por exercício (melhor série, fórmula de Epley) em cada avaliação
+const em=l=>l.kg>0?l.kg*(1+l.r/30):0;
+function strengthAt(T){const o={},from=addD(T,-21);
+ S.days.forEach(d=>d.ex.forEach(x=>{const all=L(x.id),ls=all.filter(l=>l.d<=T&&l.d>from);if(!ls.length)return;
+  const kg=all.some(l=>l.kg>0),v=kg?Math.max(0,...ls.filter(l=>l.kg>0).map(em)):Math.max(...ls.map(l=>l.r));if(v>0)o[x.id]={v,n:x.n,kg}}));return o}
+function sDelta(a,b){const A=strengthAt(a),B=strengthAt(b),rows=[];
+ for(const k in B){let va=A[k]?A[k].v:null;
+  if(va==null){const ls=L(k),f=ls.length?ls.reduce((m,l)=>l.d<m?l.d:m,ls[0].d):null;
+   if(f&&f>a&&f<b){const fl=ls.filter(l=>l.d==f);va=B[k].kg?Math.max(0,...fl.filter(l=>l.kg>0).map(em)):Math.max(...fl.map(l=>l.r))}}
+  if(va>0)rows.push({n:B[k].n,p:B[k].v/va-1})}return rows}
+function pfSeries(C){const out=[],w0=(C.find(c=>c.w!=null)||{}).w;let f=0;
+ C.forEach((c,i)=>{if(i>0){const r=sDelta(C[i-1].d,c.d);if(r.length)f=((1+f/100)*(1+r.reduce((s,x)=>s+x.p,0)/r.length)-1)*100}
+  out.push({d:c.d,w:c.w!=null&&w0?(c.w/w0-1)*100:null,f})});return out}
+const MSG={
+ uu:['g','A ganhar massa','Peso e cargas a subir. Bom sinal se o objetivo é ganhar massa; se o peso subir muito mais depressa do que as cargas, pode estar a entrar gordura.'],
+ ue:['y','Peso a subir, cargas paradas','Pode ser sobretudo gordura ou retenção de água. Revê as calorias e tenta progredir nas cargas.'],
+ ud:['r','Algo está errado','Ganhaste peso e perdeste força. Revê a alimentação (calorias a mais), o sono, a recuperação e se estás a cumprir o treino.'],
+ eu:['g','Recomposição','Peso igual e cargas a subir: provavelmente a ganhar músculo e a perder gordura. Continua assim.'],
+ ee:['y','Estagnado','Nem o peso nem as cargas mudaram. Tenta subir a carga ou as reps aos poucos e revê a alimentação.'],
+ ed:['r','Atenção à recuperação','Peso igual mas cargas a descer: pode ser cansaço, pouco sono, pouca proteína ou treino a mais.'],
+ du:['g','Excelente','Perdeste peso e ganhaste força: a perder gordura e a manter ou ganhar músculo.'],
+ de:['g','Bom corte','A perder peso mantendo as cargas: estás a preservar o músculo.'],
+ dd:['r','Cuidado: possível perda de músculo','Peso e cargas a descer. O défice pode ser grande demais: sobe um pouco a proteína e as calorias.']};
+const pc=v=>(v>0?'+':'')+fk(v)+'%';
+function vPF(C){
+ if(C.length<2)return `<div class="card"><h2>Peso × cargas</h2><p class="mu sm" style="margin:0">Aparece a partir da 2.ª avaliação: cruza a variação do teu peso com a evolução das cargas no treino e diz-te se vais no bom caminho.</p></div>`;
+ const n=C.length,ser=pfSeries(C),ia=dper=='i'?0:n-2,a=C[ia],b=C[n-1],fp=ser[ia].f==null?null:((1+ser[n-1].f/100)/(1+ser[ia].f/100)-1)*100,
+  rows=sDelta(a.d,b.d).sort((x,y)=>y.p-x.p),dw=a.w!=null&&b.w!=null?b.w-a.w:null,has=rows.length>0||dper=='i'&&ser.slice(1).some(s=>s.f!==0);
+ const cls=(v,t)=>v>t?'u':v<-t?'d':'e',days=ddiff(a.d,b.d);
+ let dg;
+ if(dw!=null&&has){const m=MSG[cls(dw,.5)+cls(fp,2)];dg=`<div class="diag ${m[0]}"><b>${m[1]}</b><span class="sm">${m[2]}</span></div>`}
+ else dg=`<div class="diag"><span class="sm mu">${!has?'Ainda não há séries registadas neste período para comparar as cargas.':'Falta o peso numa das avaliações deste período.'}</span></div>`;
+ const sg=(v,t,u,good)=>v==null?'–':`<span class="${Math.abs(v)<=t?'':(v>0)==good?'dn':'up'}">${u=='%'?pc(v):(v>0?'+':'')+fk(v)+' kg'}</span>`;
+ return `<div class="card"><h2>Peso × cargas</h2>
+ <div class="seg"><button data-a="dper" data-p="l" class="${dper!='i'?'on':''}">Última quinzena</button><button data-a="dper" data-p="i" class="${dper=='i'?'on':''}">Desde o início</button></div>
+ <div class="kpis"><div class="stat"><b>${dw==null?'–':`<span>${(dw>0?'+':'')+fk(dw)} kg</span>`}</b><span>peso</span></div><div class="stat"><b>${has?sg(fp,2,'%',true):'–'}</b><span>cargas</span></div><div class="stat"><b>${days} d</b><span>${fd(a.d)} → ${fd(b.d)}</span></div></div>
+ ${dg}
+ <div class="leg"><span><i style="background:#ff5a1f"></i>Peso</span><span><i style="background:#6cb6ff"></i>Cargas</span><span>variação desde a 1.ª avaliação</span></div>
+ <div class="fig" id="pfig"><svg id="psvg" role="img" aria-label="Gráfico da variação do peso e das cargas"></svg></div>
+ ${rows.length?`<div class="exl">${rows.map(r=>`<div><span>${esc(r.n)}</span><b class="${r.p>.02?'dn':r.p<-.02?'up':'mu'}">${pc(r.p*100)}</b></div>`).join('')}</div>`:''}
+ <p class="mu sm" style="margin:10px 0 0">As cargas contam a melhor série de cada exercício (carga e reps) nas 3 semanas antes de cada avaliação.</p></div>`}
+function drawPF(){const s=$('psvg'),box=$('pfig');if(!s||!box)return;
+ const P=pfSeries([...S.checks].sort((a,b)=>a.d.localeCompare(b.d)));if(P.length<2)return;
+ const W=box.clientWidth,H=box.clientHeight,Lm=48,R=14,T=24,B=28;
+ const vals=[0,...P.flatMap(p=>[p.w,p.f]).filter(v=>v!=null)];let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max(1,(hi-lo)*.18);lo-=pad;hi+=pad;
+ const t0=+pd(P[0].d),t1=+pd(P[P.length-1].d),X=d=>Lm+(t1==t0?0:(pd(d)-t0)/(t1-t0))*(W-Lm-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+ let g=[lo+pad,hi-pad].filter(v=>Math.abs(v)>.05).map(v=>`<line x1="${Lm}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a2d32"/><text x="${Lm-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="#8d9098">${pc(v)}</text>`).join('');
+ g+=`<line x1="${Lm}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#5a5e66" stroke-dasharray="4 4"/><text x="${Lm-6}" y="${Y(0)+4}" text-anchor="end" font-size="12" fill="#8d9098">0%</text>`;
+ const lw=P.filter(p=>p.w!=null).slice(-1)[0],lf=P[P.length-1],wTop=lw&&lw.w>=lf.f;
+ const ln=(k,col,top)=>{const Q=P.filter(p=>p[k]!=null);if(!Q.length)return'';const q=Q.map(p=>[X(p.d),Y(p[k])]),z=q[q.length-1];
+  return `<polyline points="${q.map(c=>c[0].toFixed(1)+','+c[1].toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`+
+  q.map((c,i)=>`<circle cx="${c[0]}" cy="${c[1]}" r="${i==q.length-1?4.5:3}" fill="${col}"/>`).join('')+
+  `<text x="${z[0]-6}" y="${z[1]+(top?-9:17)}" text-anchor="end" font-size="12" font-weight="600" fill="${col}">${pc(Q[Q.length-1][k])}</text>`};
+ g+=ln('f','#6cb6ff',!wTop)+ln('w','#ff5a1f',wTop);
+ g+=[0,P.length-1].map(i=>`<text x="${X(P[i].d)}" y="${H-8}" text-anchor="${i==0?'start':'end'}" font-size="12" fill="#8d9098">${fd(P[i].d)}</text>`).join('');
+ s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=g;
+ if(ro2)ro2.disconnect();ro2=new ResizeObserver(()=>{if(box.clientWidth!=W)drawPF()});ro2.observe(box)}
 function render(){
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
  $('ttl').textContent=tab=='a'?'Avaliação':'Treino';
- if(tab=='a'){$('days').style.display='none';$('v').innerHTML=vAval();drawChart();return}
+ if(tab=='a'){$('days').style.display='none';$('v').innerHTML=vAval();drawChart();drawPF();return}
  $('days').style.display='';
  vDays();const d=D();
  if(!d){$('v').innerHTML=`<div class="empty">Ainda não tens dias de treino.<br><br><button class="btn" data-a="addday">Criar primeiro dia</button></div>`;return}
@@ -262,6 +327,7 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(
   if(w==null&&!has){$('ce').textContent='Indica o peso ou adiciona pelo menos uma foto.';return}
   if(dbusy){$('ce').textContent='Espera que a foto acabe de carregar.';return}
   S.checks.push({id:uid(),d:$('cd').value||today(),w,p:{...draft}});draft={};cA='';cB='';save();render();scrollTo(0,0);$('st').textContent='Avaliação guardada ✓';return}
+ else if(a=='dper'){dper=t.dataset.p}
  else if(a=='day'){cur=id;editing=null}
  else if(a=='addday'){const d={id:uid(),n:'Treino '+String.fromCharCode(65+S.days.length%26),ex:[]};S.days.push(d);cur=d.id;save();render();setTimeout(()=>{const i=$('dn');if(i){i.focus();i.select()}},50);return}
  else if(a=='rmday'){if(armed!=cur){armed=cur}else{const i=S.days.findIndex(d=>d.id==cur);D().ex.forEach(x=>delete S.logs[x.id]);S.days.splice(i,1);cur=S.days[Math.max(0,i-1)]?.id||null;armed=null;save();$('st').textContent='Dia apagado'}}
@@ -293,8 +359,4 @@ document.addEventListener('keydown',ev=>{if(ev.key!='Enter')return;const id=ev.t
 
 init();
 }
-</script>
-<script>
-if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}))}
-</script>
-</body></html>
+</script></body></html>
