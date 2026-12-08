@@ -948,4 +948,21 @@ document.addEventListener('input',ev=>{if(ev.target.id!='lq')return;libQ=ev.targ
 
 init();
 }
-</script></body></html>
+</script><style>
+#upd{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50;max-width:520px;margin:0 auto;display:none;align-items:center;gap:10px;background:#1d2024;border:1px solid #ff5a1f;border-radius:14px;padding:10px 10px 10px 14px;box-shadow:0 8px 30px rgba(0,0,0,.5);font:15px/1.35 Barlow,system-ui,sans-serif;color:#eeece8}
+#upd.on{display:flex}#upd span{flex:1}#upd b{color:#ff8a5c}
+#upd button{background:#ff5a1f;color:#140a05;border:0;border-radius:10px;min-height:44px;padding:0 16px;font:600 15px Barlow,system-ui,sans-serif;cursor:pointer}
+</style>
+<div id="upd" role="status"><span><b>Nova versão disponível</b><br>Atualiza para veres as novidades. Os teus dados ficam guardados.</span><button id="updb">Atualizar</button></div>
+<script>
+// aviso de nova versão (só na cópia do GitHub)
+(()=>{const BUILD='20261208144246';let shown=false,last=0;
+ async function check(){const now=Date.now();if(shown||now-last<60000)return;last=now;
+  try{const r=await fetch(location.pathname+'?v='+now,{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const BUILD='([0-9]+)'/);
+   if(m&&m[1]!==BUILD&&m[1]>BUILD){shown=true;document.getElementById('upd').classList.add('on')}}catch(e){}}
+ document.getElementById('updb').addEventListener('click',()=>{const b=document.getElementById('updb');b.textContent='A atualizar…';
+  window.dispatchEvent(new Event('pagehide'));setTimeout(()=>location.replace(location.pathname+'?v='+Date.now()),700)});
+ setTimeout(check,3000);setInterval(check,5*60000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')check()});})();
+</script>
+</body></html>
