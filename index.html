@@ -149,6 +149,8 @@ select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:
 .goal{display:flex;align-items:center;gap:10px;background:var(--pn);border:1px solid var(--ln);border-left:4px solid var(--ac);border-radius:12px;padding:8px 8px 8px 12px;margin-bottom:14px}
 .goal.cut{border-left-color:#6cb6ff}.goal .gx{flex:1;font-size:14px;line-height:1.4}.goal b{font-family:"Barlow Condensed",sans-serif;font-size:20px}
 .ok{color:#5fd38d}.wn{color:#f5c04a}
+.back{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--ac);background:rgba(255,90,31,.12);color:var(--ac);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.back:hover,.back:active{background:var(--ac);color:#140a05}.back svg{width:22px;height:22px;display:block}
 .wstart{min-height:calc(100dvh - 210px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:16px 0}
 .wstart h2{font-size:30px;margin:0}
 .wbig{width:190px;height:190px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a5c,var(--ac) 60%,#c8400f);color:#140a05;border:0;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:30px;line-height:1.05;cursor:pointer;box-shadow:0 0 0 10px rgba(255,90,31,.12),0 0 0 22px rgba(255,90,31,.06);margin:14px 0}
@@ -210,7 +212,7 @@ const fd=d=>d.slice(8)+'/'+d.slice(5,7);
 const num=s=>{const n=parseFloat(String(s).replace(',','.'));return isNaN(n)?null:n};
 const r1=n=>+(+n).toFixed(1),fk=n=>r1(n).toLocaleString('pt-PT');
 const E=(n,s)=>({id:uid(),n,s});
-const def=()=>({v:1,days:[{id:uid(),n:'Treino A',ex:[E('Supino reto','4×10'),E('Remada curvada','4×10')]}],logs:{},checks:[],mode:null,food:{},maint:null,fseed:{},done:{},active:null});
+const def=()=>({v:1,days:[],logs:{},checks:[],mode:null,food:{},maint:null,fseed:{},done:{},active:null});
 let screen='home',S=def(),cur=null,doc=null,assets=null,tm,editing=null,armed=null,busy=null,tab='t',draft={},dbusy=null,cA='',cB='',ro=null,ro2=null,dper='l';
 const POSES=[['f','Frente'],['c','Costas'],['l','Lado']];
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
@@ -312,7 +314,7 @@ function vStart(){if(!S.days.length)return `<div class="wstart"><h2>Bem-vindo ao
  <button class="wbig" data-a="wpick"><span>▶</span>Iniciar treino</button>
  <p class="mu sm" style="margin:0">Sugerido hoje: <b style="color:var(--ac2)">${esc(nx.n)}</b></p></div>`}
 function vPick(){const lw=lastWorkout(),nx=lw?S.days[(lw.i+1)%S.days.length]:S.days[0];
- return `<div class="wpick"><div class="row"><h2 class="grow">Escolhe o treino</h2><button class="ghost" data-a="wback">Voltar</button></div>`+
+ return `<div class="wpick"><div class="row">${BACK('wback')}<h2 class="grow">Escolhe o treino</h2></div>`+
  S.days.map(d=>{const m=dayLast(d),n=d.ex.length,sg=nx&&d.id==nx.id;return `<button class="wd ${sg?'sug':''}" data-a="wgo" data-id="${d.id}"><span class="grow"><b>${esc(d.n)}</b><small>${n} exercício${n==1?'':'s'}${m?' · última vez '+fdw(m):' · ainda não feito'}</small></span>${sg?'<span class="tag">Sugerido</span>':''}<span class="go">→</span></button>`}).join('')+
  `<button class="ghost" style="width:100%" data-a="wnew">+ Criar novo treino</button></div>`}
 const runBar=d=>`<div class="runbar"><div class="rt"><span class="dot"></span>Em treino<b>${esc(d.n)}</b></div><button class="ghost" data-a="wswap">Trocar</button><button class="btn" data-a="wend">Terminar</button></div>`;
@@ -831,10 +833,11 @@ function vHome(){const card=(m,t,s,d,g)=>`<button class="goalc ${m} ${S.mode==m?
  return `<div class="home"><div class="brand"><div class="logo">FS</div><h1>FS<span>fitness</span></h1><p>por Fábio Santos</p></div><p class="q">Qual é o teu objetivo agora?</p>`+
  card('cut','Cut','Perder gordura','Défice calórico de 300–500 kcal por dia, proteína alta e cargas mantidas para não perder músculo.','Meta: −0,5% a −1% do peso por semana')+
  card('bulk','Bulk','Ganhar massa','Excedente calórico de 250–400 kcal por dia, proteína suficiente e cargas sempre a progredir.','Meta: +0,25% a +0,5% do peso por semana')+vIO()+'</div>'}
+const BACK=a=>`<button class="back" data-a="${a}" aria-label="Voltar atrás" title="Voltar atrás"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 5l-7 7 7 7"/></svg></button>`;
 function vMode(){if(!S.mode)return '';const c=S.mode=='cut',W=S.checks.filter(x=>x.w!=null).sort((a,b)=>a.d.localeCompare(b.d));let rt='';
  if(W.length>=2){const a=W[W.length-2],b=W[W.length-1],dd=ddiff(a.d,b.d);if(dd>0){const r=(b.w/a.w-1)*100/dd*7,lo=c?-1:.25,hi=c?-.5:.5,ok=r>=lo-.05&&r<=hi+.05;
   rt=`<br><span class="${ok?'ok':'wn'}">Ritmo atual: ${pc(r)}/semana · ${ok?'dentro da meta ✓':c?(r<lo?'a descer depressa demais':r>=0?'o peso não está a descer':'a descer devagar demais'):(r>hi?'a subir depressa demais':r<=0?'o peso não está a subir':'a subir devagar demais')}</span>`}}
- return `<div class="goal ${c?'cut':''}"><div class="gx"><b>${c?'Cut':'Bulk'}</b> · ${c?'perder gordura':'ganhar massa'}<br><span class="mu">${c?'Défice 300–500 kcal/dia · proteína ≈2 g/kg · meta −0,5 a −1%/semana':'Excedente 250–400 kcal/dia · proteína ≈1,6–2 g/kg · meta +0,25 a +0,5%/semana'}</span>${rt}</div><button class="ghost" data-a="home">Mudar</button></div>`}
+ return `<div class="goal ${c?'cut':''}">${BACK('home')}<div class="gx"><b>${c?'Cut':'Bulk'}</b> · ${c?'perder gordura':'ganhar massa'}<br><span class="mu">${c?'Défice 300–500 kcal/dia · proteína ≈2 g/kg · meta −0,5 a −1%/semana':'Excedente 250–400 kcal/dia · proteína ≈1,6–2 g/kg · meta +0,25 a +0,5%/semana'}</span>${rt}</div></div>`}
 
 function render(){
  const home=screen=='home';['topbar','tabbar','mode'].forEach(i=>$(i).style.display=home?'none':'');
