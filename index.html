@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0c0d0f">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FSfitness">
+<meta name="application-name" content="FSfitness">
 <title>FSfitness</title>
 <meta name="claude:search" content="App pessoal de ginásio em tema escuro para registar dias de treino, exercícios, séries, reps e cargas, com fotos. Separador de avaliação quinzenal com peso, três fotos do corpo, gráfico de peso e um cruzamento peso × cargas que diz se a evolução vai no bom caminho. Parecido com um caderno de treino ou tracker de progresso.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -929,7 +938,7 @@ const MSGM={cut:{
  de:['r','Fora do objetivo','O peso desce e as cargas não sobem: estás em défice. Aumenta as calorias.'],
  ue:['y','Peso a subir, cargas paradas','Cuidado para o bulk não ser só gordura: confirma que progrides no treino e que o excedente não é exagerado.']}};
 // Versão da app (sobe a cada atualização)
-const APP_VER='1.0',APP_DATE='08/12/2026';
+const APP_VER='1.1',APP_DATE='08/12/2026';
 // Exportar / importar todos os dados (inclui as fotos dentro do ficheiro)
 let xmsg='',xbusy=false,pendingImp=null,pendingName='';
 function xs(t){xmsg=t;const e=$('xs');if(e)e.textContent=t}
@@ -1102,7 +1111,7 @@ init();
 <div id="upd" role="status"><span><b id="updv">Nova versão disponível</b><br>Atualiza para veres as novidades. Os teus dados ficam guardados.</span><button id="updb">Atualizar</button></div>
 <script>
 // aviso de nova versão (só na cópia do GitHub)
-(()=>{const BUILD='20261208205323';let shown=false,last=0;
+(()=>{const BUILD='20261208224801';let shown=false,last=0;
  async function check(){const now=Date.now();if(shown||now-last<60000)return;last=now;
   try{const r=await fetch(location.pathname+'?v='+now,{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const BUILD='([0-9]+)'/);
    if(m&&m[1]!==BUILD&&m[1]>BUILD){shown=true;const v=t.match(/APP_VER='([^']+)'/);if(v)document.getElementById('updv').textContent='Nova versão '+v[1]+' disponível';document.getElementById('upd').classList.add('on')}}catch(e){}}
@@ -1111,4 +1120,5 @@ init();
  setTimeout(check,3000);setInterval(check,5*60000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')check()});})();
 </script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));</script>
 </body></html>

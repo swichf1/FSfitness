@@ -1,35 +1,17 @@
 {
-  "name": "Treino",
-  "short_name": "Treino",
-  "description": "Plano de treino, registo de cargas e avaliação física.",
+  "name": "FSfitness",
+  "short_name": "FSfitness",
+  "description": "Treino, alimentação e avaliação física — por Fábio Santos",
   "lang": "pt-PT",
-  "dir": "ltr",
-  "id": "./",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0c0d0f",
   "theme_color": "#0c0d0f",
-  "categories": ["health", "fitness", "lifestyle"],
   "icons": [
-    {
-      "src": "icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
