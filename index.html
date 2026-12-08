@@ -150,6 +150,7 @@ select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:
 .goal.cut{border-left-color:#6cb6ff}.goal .gx{flex:1;font-size:14px;line-height:1.4}.goal b{font-family:"Barlow Condensed",sans-serif;font-size:20px}
 .ok{color:#5fd38d}.wn{color:#f5c04a}
 .fic{font-size:26px;line-height:1}
+.ver{text-align:center;color:var(--mu);font-size:12px;margin:10px 0 0;letter-spacing:.02em}
 .fbtn{background:none;border:0;color:inherit;font:inherit;cursor:pointer}
 .er{border-top:1px solid var(--ln);padding:8px 0}.er:first-child{border-top:0}.er b{display:block;font-size:15px;margin-bottom:4px}
 .eset{min-height:36px;padding:4px 10px;font-size:15px;max-width:140px}
@@ -927,6 +928,8 @@ const MSGM={cut:{
  du:['y','A perder peso em bulk','Ganhaste força, mas o peso desceu. Para o bulk, come mais: cerca de +300 kcal por dia.'],
  de:['r','Fora do objetivo','O peso desce e as cargas não sobem: estás em défice. Aumenta as calorias.'],
  ue:['y','Peso a subir, cargas paradas','Cuidado para o bulk não ser só gordura: confirma que progrides no treino e que o excedente não é exagerado.']}};
+// Versão da app (sobe a cada atualização)
+const APP_VER='1.0',APP_DATE='08/12/2026';
 // Exportar / importar todos os dados (inclui as fotos dentro do ficheiro)
 let xmsg='',xbusy=false,pendingImp=null,pendingName='';
 function xs(t){xmsg=t;const e=$('xs');if(e)e.textContent=t}
@@ -952,7 +955,7 @@ async function doImport(){if(xbusy||!pendingImp)return;xbusy=true;try{const d=pe
 function vHome(){const card=(m,t,s,d,g)=>`<button class="goalc ${m} ${S.mode==m?'last':''}" data-a="mode" data-m="${m}"><span class="gt">${t}</span><span class="gs">${s}</span><span class="gd">${d}</span><span class="gm">${g}</span>${S.mode==m?'<span class="gl">Último escolhido</span>':''}<span class="go">Entrar →</span></button>`;
  return `<div class="home"><div class="brand"><div class="logo">FS</div><h1>FS<span>fitness</span></h1><p>por Fábio Santos</p></div><p class="q">Qual é o teu objetivo agora?</p>`+
  card('cut','Cut','Perder gordura','Défice calórico de 300–500 kcal por dia, proteína alta e cargas mantidas para não perder músculo.','Meta: −0,5% a −1% do peso por semana')+
- card('bulk','Bulk','Ganhar massa','Excedente calórico de 250–400 kcal por dia, proteína suficiente e cargas sempre a progredir.','Meta: +0,25% a +0,5% do peso por semana')+vIO()+'</div>'}
+ card('bulk','Bulk','Ganhar massa','Excedente calórico de 250–400 kcal por dia, proteína suficiente e cargas sempre a progredir.','Meta: +0,25% a +0,5% do peso por semana')+vIO()+`<p class="ver">FSfitness · versão ${APP_VER} · ${APP_DATE}</p>`+'</div>'}
 const BACK=a=>`<button class="back" data-a="${a}" aria-label="Voltar atrás" title="Voltar atrás"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 5l-7 7 7 7"/></svg></button>`;
 function vMode(){if(!S.mode)return '';const c=S.mode=='cut',W=S.checks.filter(x=>x.w!=null).sort((a,b)=>a.d.localeCompare(b.d));let rt='';
  if(W.length>=2){const a=W[W.length-2],b=W[W.length-1],dd=ddiff(a.d,b.d);if(dd>0){const r=(b.w/a.w-1)*100/dd*7,lo=c?-1:.25,hi=c?-.5:.5,ok=r>=lo-.05&&r<=hi+.05;
@@ -1096,13 +1099,13 @@ init();
 #upd.on{display:flex}#upd span{flex:1}#upd b{color:#ff8a5c}
 #upd button{background:#ff5a1f;color:#140a05;border:0;border-radius:10px;min-height:44px;padding:0 16px;font:600 15px Barlow,system-ui,sans-serif;cursor:pointer}
 </style>
-<div id="upd" role="status"><span><b>Nova versão disponível</b><br>Atualiza para veres as novidades. Os teus dados ficam guardados.</span><button id="updb">Atualizar</button></div>
+<div id="upd" role="status"><span><b id="updv">Nova versão disponível</b><br>Atualiza para veres as novidades. Os teus dados ficam guardados.</span><button id="updb">Atualizar</button></div>
 <script>
 // aviso de nova versão (só na cópia do GitHub)
-(()=>{const BUILD='20261208174557';let shown=false,last=0;
+(()=>{const BUILD='20261208205323';let shown=false,last=0;
  async function check(){const now=Date.now();if(shown||now-last<60000)return;last=now;
   try{const r=await fetch(location.pathname+'?v='+now,{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const BUILD='([0-9]+)'/);
-   if(m&&m[1]!==BUILD&&m[1]>BUILD){shown=true;document.getElementById('upd').classList.add('on')}}catch(e){}}
+   if(m&&m[1]!==BUILD&&m[1]>BUILD){shown=true;const v=t.match(/APP_VER='([^']+)'/);if(v)document.getElementById('updv').textContent='Nova versão '+v[1]+' disponível';document.getElementById('upd').classList.add('on')}}catch(e){}}
  document.getElementById('updb').addEventListener('click',()=>{const b=document.getElementById('updb');b.textContent='A atualizar…';
   window.dispatchEvent(new Event('pagehide'));setTimeout(()=>location.replace(location.pathname+'?v='+Date.now()),700)});
  setTimeout(check,3000);setInterval(check,5*60000);
