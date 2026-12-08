@@ -40,7 +40,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-off
 .tabs button{background:none;border:0;border-radius:9px;min-height:42px;font-weight:600;color:var(--mu);cursor:pointer}
 .tabs button.on{background:var(--ac);color:#140a05}
 </style>
-<div class="top" id="topbar"><h1 id="ttl">Treino</h1><div id="st">A carregar…</div></div>
+<div class="top" id="topbar"><button class="homeb" data-a="home" aria-label="Página inicial" title="Página inicial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10"/></svg></button><h1 id="ttl">Treino</h1><div id="st">A carregar…</div></div>
 <div class="tabs" id="tabbar"><button data-a="tab" data-t="t" class="on">Treino</button><button data-a="tab" data-t="f">Alimentação</button><button data-a="tab" data-t="a">Avaliação</button></div>
 <div id="mode"></div><div class="days" id="days"></div>
 <style>
@@ -149,6 +149,21 @@ select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:
 .goal{display:flex;align-items:center;gap:10px;background:var(--pn);border:1px solid var(--ln);border-left:4px solid var(--ac);border-radius:12px;padding:8px 8px 8px 12px;margin-bottom:14px}
 .goal.cut{border-left-color:#6cb6ff}.goal .gx{flex:1;font-size:14px;line-height:1.4}.goal b{font-family:"Barlow Condensed",sans-serif;font-size:20px}
 .ok{color:#5fd38d}.wn{color:#f5c04a}
+.fic{font-size:26px;line-height:1}
+.top{align-items:center}.top h1{flex:1}
+.homeb{flex:none;width:42px;height:42px;border-radius:12px;border:1px solid var(--ac);background:rgba(255,90,31,.12);color:var(--ac);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.homeb:hover,.homeb:active{background:var(--ac);color:#140a05}.homeb svg{width:22px;height:22px}
+.wd.donec{border-color:#2f6b47;background:linear-gradient(120deg,#12301f,var(--pn) 70%)}
+.ckb{width:30px;height:30px;border-radius:50%;background:#5fd38d;color:#0c0d0f;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.wd.fold{padding:6px 10px 6px 4px;cursor:default}.fopen{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;padding:6px}.fopen small{display:block}
+.pst{min-height:40px;padding:0 12px;font-size:14px;flex:none}
+.danger{color:var(--bad);border-color:#7a2e2e}
+.sets .more{font-size:13px;color:var(--mu);padding:2px 2px 4px}
+.seg.exs{margin:0 0 10px}.seg.exs button{min-height:38px}
+.gch{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}.gch .chip{flex:none}
+.gq{font-weight:600;margin:0}.gq small{color:var(--mu);font-weight:400;font-size:13px}
+.gi{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--ln);font-size:15px}.gi:first-of-type{border-top:0}.gi b{color:var(--ac2);white-space:nowrap;font-size:14px}
+.gbig{width:100%;min-height:52px;font-size:17px}
+.wgen{color:var(--ac2);border-color:var(--ac);font-weight:600}
 .back{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--ac);background:rgba(255,90,31,.12);color:var(--ac);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .back:hover,.back:active{background:var(--ac);color:#140a05}.back svg{width:22px;height:22px;display:block}
 .wstart{min-height:calc(100dvh - 210px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:16px 0}
@@ -211,8 +226,10 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fd=d=>d.slice(8)+'/'+d.slice(5,7);
 const num=s=>{const n=parseFloat(String(s).replace(',','.'));return isNaN(n)?null:n};
 const r1=n=>+(+n).toFixed(1),fk=n=>r1(n).toLocaleString('pt-PT');
-const E=(n,s)=>({id:uid(),n,s});
-const def=()=>({v:1,days:[],logs:{},checks:[],mode:null,food:{},maint:null,fseed:{},done:{},active:null});
+const E=(n,s)=>({id:exId(n),n,s});
+// ao eliminar o plano, o histórico fica guardado e volta se o exercício for criado outra vez com o mesmo nome
+function exId(n){try{const k=nrm(String(n||'').trim()),a=S&&S.arch&&S.arch[k];if(a&&!S.days.some(d=>d.ex.some(x=>x.id==a))){delete S.arch[k];return a}}catch(err){}return uid()}
+const def=()=>({v:1,days:[],logs:{},checks:[],mode:null,food:{},maint:null,fseed:{},done:{},active:null,arch:{},plans:[],fin:{}});
 let screen='home',S=def(),cur=null,doc=null,assets=null,tm,editing=null,armed=null,busy=null,tab='t',draft={},dbusy=null,cA='',cB='',ro=null,ro2=null,dper='l';
 const POSES=[['f','Frente'],['c','Costas'],['l','Lado']];
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
@@ -282,11 +299,11 @@ function cMeta(x){const ck=cKind(x.n),ok=l=>ck=='reps'?l.r!=null:l.t!=null,all=L
  let rec='';if(all.length){if(ck=='td'){const m=Math.max(0,...all.map(l=>l.km||0));if(m)rec=` · Recorde ${fk(m)} km`}else if(ck=='time')rec=` · Recorde ${fk(Math.max(...all.map(l=>l.t)))} min`;else rec=` · Recorde ${Math.max(...all.map(l=>l.r))} reps`}
  return (ld?` · Última vez (${fd(ld)}): ${cSum(p.filter(l=>l.d==ld),ck)}`:'')+rec}
 function vCx(x,ck){const id=x.id,td=L(id).map((l,j)=>[l,j]).filter(([l])=>l.d==today());
- const rows=td.map(([l,j],i)=>`<div class="set"><span class="n">${i+1}</span><span class="v">${cLine(l,ck)}</span><span class="t">${ck=='td'&&l.t&&l.km>0?fPace(l.t/l.km)+'/km':''}</span><button class="ic" data-a="rmset" data-id="${id}" data-j="${j}" aria-label="Apagar registo">✕</button></div>`).join('');
+ const rows=td.map(([l,j],i)=>`<div class="set"><span class="n">${i+1}</span><span class="v">${cLine(l,ck)}</span><span class="t">${ck=='td'&&l.t&&l.km>0?fPace(l.t/l.km)+'/km':''}</span><button class="ic" data-a="rmset" data-id="${id}" data-j="${j}" aria-label="Apagar registo">✕</button></div>`).slice(-3).join('');
  const inp=ck=='reps'?`<div class="add" style="grid-template-columns:minmax(0,1fr) auto"><input id="r-${id}" inputmode="numeric" placeholder="Repetições" aria-label="Repetições"><button class="btn" data-a="log" data-id="${id}">+ Série</button></div>`
   :ck=='time'?`<div class="add" style="grid-template-columns:minmax(0,1fr) auto"><input id="t-${id}" inputmode="decimal" placeholder="Tempo total (min)" aria-label="Tempo em minutos"><button class="btn" data-a="log" data-id="${id}">+ Registo</button></div>`
   :`<div class="add"><input id="t-${id}" inputmode="decimal" placeholder="Tempo (min)" aria-label="Tempo em minutos"><input id="km-${id}" inputmode="decimal" placeholder="Distância (km)" aria-label="Distância em km"><button class="btn" data-a="log" data-id="${id}">+ Registo</button></div>`;
- return `<div class="sets">${rows}</div>${td.length?`<div class="sm" style="margin:-4px 0 10px">Total hoje: <b style="color:var(--ac2)">${cSum(td.map(([l])=>l),ck)}</b></div>`:''}${isDone(id)?doneBox(x):inp+(td.length?finB(id):'')}<div class="err" id="e-${id}"></div>`}
+ return `<div class="sets">${td.length>3?`<div class="more">+ ${td.length-3} registo${td.length-3==1?'':'s'} anterior${td.length-3==1?'':'es'} · vê no Histórico</div>`:''}${rows}</div>${td.length?`<div class="sm" style="margin:-4px 0 10px">Total hoje: <b style="color:var(--ac2)">${cSum(td.map(([l])=>l),ck)}</b></div>`:''}${isDone(id)?doneBox(x):inp+(td.length?finB(id):'')}<div class="err" id="e-${id}"></div>`}
 
 function vDays(){
  $('days').innerHTML=S.days.map(d=>{const n=d.ex.length;return `<button class="day ${d.id==cur?'on':''}" data-a="day" data-id="${d.id}"><b>${esc(d.n)}</b><small>${n} exercício${n==1?'':'s'}</small></button>`}).join('')+
@@ -299,25 +316,111 @@ const isDone=id=>!!(S.done&&S.done[dkey(id)]);
 const fdw=s=>pd(s).toLocaleDateString('pt-PT',{weekday:'short',day:'2-digit',month:'2-digit',year:'2-digit'});
 function lastSess(id){const p=L(id).filter(l=>l.d<today()&&l.r!=null);if(!p.length)return null;const d=p.reduce((m,l)=>l.d>m?l.d:m,p[0].d);return {d,ls:p.filter(l=>l.d==d)}}
 function lastBox(x,n){const s=lastSess(x.id);if(!s)return '';
- return `<div class="lastw"><div class="lh">Último treino · ${fdw(s.d)}</div>${s.ls.slice(0,8).map((l,i)=>`<div class="lr ${i==n?'nx':''}"><span>Série ${i+1}${i==n?' ← agora':''}</span><b>${l.kg>0?`${l.r} × ${fk(l.kg)} kg`:`${l.r} reps`}</b></div>`).join('')}</div>`}
+ return `<div class="lastw"><div class="lh">Último treino · ${fdw(s.d)}</div>${s.ls.map((l,i)=>[l,i]).slice(-3).map(([l,i])=>`<div class="lr ${i==n?'nx':''}"><span>Série ${i+1}${i==n?' ← agora':''}</span><b>${l.kg>0?`${l.r} × ${fk(l.kg)} kg`:`${l.r} reps`}</b></div>`).join('')}</div>`}
 function phR(x,n){const s=lastSess(x.id),l=s&&s.ls[n];return l?`Reps (últ. ${l.r})`:'Reps'}
 function kgDef(x,n,prev){if(n>0&&prev&&prev.kg!=null)return r1(prev.kg);const s=lastSess(x.id),l=s&&s.ls[0];return l&&l.kg!=null?r1(l.kg):prev&&prev.kg!=null?r1(prev.kg):''}
 const finB=id=>`<button class="ghost fin" data-a="fin" data-id="${id}">✓ Terminar e guardar exercício</button>`;
 function doneBox(x){const n=L(x.id).filter(l=>l.d==today()).length;return `<div class="donebox"><span>✓ Concluído hoje · ${n} ${cKind(x.n)?'registo':'série'}${n==1?'':'s'}</span><button class="ghost" data-a="reopen" data-id="${x.id}">Reabrir</button></div>`}
-// Iniciar treino: página inicial do Treino e escolha do treino
-let wpick=false;
+// Iniciar treino: pastas (planos) → dias → exercícios
+let pv=null,mkPlan=false,wpick=false,justFin=null;
+function ensurePlans(){if(!Array.isArray(S.plans))S.plans=[];const orf=S.days.filter(d=>!d.p||!S.plans.some(p=>p.id==d.p));if(!orf.length)return false;
+ let p=S.plans.find(q=>q.id=='p_main');if(!p){p={id:'p_main',n:'O meu plano'};S.plans.unshift(p)}orf.forEach(d=>d.p=p.id);return true}
+const PD=pid=>S.days.filter(d=>d.p==pid);
 function dayLast(d){let m=null;d.ex.forEach(x=>L(x.id).forEach(l=>{if(!m||l.d>m)m=l.d}));return m}
-function lastWorkout(){let b=null;S.days.forEach((d,i)=>{const m=dayLast(d);if(m&&(!b||m>b.date))b={d,i,date:m}});return b}
-function vStart(){if(!S.days.length)return `<div class="wstart"><h2>Bem-vindo ao treino</h2><p class="mu" style="margin:0">Ainda não tens treinos criados.</p><button class="btn" data-a="wnew">+ Criar o primeiro treino</button></div>`;
- const lw=lastWorkout(),nx=lw?S.days[(lw.i+1)%S.days.length]:S.days[0];
- return `<div class="wstart"><h2>Pronto para treinar?</h2>${lw?`<p class="mu" style="margin:0">Último treino: <b style="color:var(--ink)">${esc(lw.d.n)}</b> · ${fdw(lw.date)}</p>`:''}
- <button class="wbig" data-a="wpick"><span>▶</span>Iniciar treino</button>
- <p class="mu sm" style="margin:0">Sugerido hoje: <b style="color:var(--ac2)">${esc(nx.n)}</b></p></div>`}
-function vPick(){const lw=lastWorkout(),nx=lw?S.days[(lw.i+1)%S.days.length]:S.days[0];
- return `<div class="wpick"><div class="row">${BACK('wback')}<h2 class="grow">Escolhe o treino</h2></div>`+
- S.days.map(d=>{const m=dayLast(d),n=d.ex.length,sg=nx&&d.id==nx.id;return `<button class="wd ${sg?'sug':''}" data-a="wgo" data-id="${d.id}"><span class="grow"><b>${esc(d.n)}</b><small>${n} exercício${n==1?'':'s'}${m?' · última vez '+fdw(m):' · ainda não feito'}</small></span>${sg?'<span class="tag">Sugerido</span>':''}<span class="go">→</span></button>`}).join('')+
- `<button class="ghost" style="width:100%" data-a="wnew">+ Criar novo treino</button></div>`}
+function lastIn(days){let b=null;days.forEach((d,i)=>{const m=dayLast(d);if(m&&(!b||m>b.date))b={d,i,date:m}});return b}
+function lastWorkout(){return lastIn(S.days)}
+function sugIn(days){const lw=lastIn(days);return days.length?(lw?days[(lw.i+1)%days.length]:days[0]):null}
+function vMkPlan(){return `<div class="card" style="width:100%;max-width:420px;text-align:left;margin:0"><p class="gq" style="margin-bottom:8px">Nome do plano</p><input id="pn" placeholder="ex.: Plano de inverno" maxlength="40" aria-label="Nome do plano"><div class="row" style="margin-top:10px"><button class="btn" data-a="mkok">Criar</button><button class="ghost" data-a="mkno">Cancelar</button></div></div>`}
+function vStart(){const mk=mkPlan?vMkPlan():`<button class="ghost" style="width:100%;max-width:420px" data-a="mkplan">+ Criar plano manual</button>`,gb=`<button class="ghost wgen" style="width:100%;max-width:420px" data-a="gen">⚡ Gerar plano automático</button>`;
+ if(!S.plans.length)return `<div class="wstart"><h2>Bem-vindo ao treino</h2><p class="mu" style="margin:0">Ainda não tens planos de treino. Gera um automático ou cria o teu.</p>${gb}${mk}</div>`;
+ const lw=lastWorkout();
+ return `<div class="wstart" style="min-height:0;padding-top:4px"><h2>Pronto para treinar?</h2>${lw?`<p class="mu" style="margin:0">Último treino: <b style="color:var(--ink)">${esc(lw.d.n)}</b> · ${fdw(lw.date)}</p>`:''}</div>
+ <div class="wpick"><p class="gq" style="margin:4px 0 0">Os teus planos</p>${S.plans.map(p=>{const ds=PD(p.id),m=lastIn(ds),nx=sugIn(ds);return `<div class="wd fold"><div class="fopen"><span class="fic">📁</span><span class="grow"><b>${esc(p.n)}</b><small>${ds.length} dia${ds.length==1?'':'s'} de treino${m?' · último '+fdw(m.date):''}</small>${nx?`<small>Próximo: <span style="color:var(--ac2)">${esc(nx.n)}</span></small>`:''}</span></div><button class="btn pst" data-a="pv" data-id="${p.id}">▶ Iniciar</button></div>`}).join('')}
+ <div style="display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:4px">${gb}${mk}</div></div>`}
+function vFolder(p){const ds=PD(p.id),nx=sugIn(ds),on=armed=='plan';
+ return `<div class="wpick"><div class="row">${BACK('pvback')}<input class="tname grow" id="pname" value="${esc(p.n)}" aria-label="Nome do plano"></div>
+ ${justFin?`<div class="next" style="border-color:#2f6b47;background:linear-gradient(120deg,#12301f,var(--pn) 70%);margin:0"><div><span class="ckb" style="width:40px;height:40px;font-size:20px">✓</span></div><div><div style="font-weight:600">Treino concluído!</div><div class="sm">${esc(justFin.n)} · ${justFin.sets} série${justFin.sets==1?'':'s'}${justFin.kg?' · '+fk(justFin.kg)+' kg':''}</div></div></div>`:''}
+ <p class="mu sm" style="margin:0">${ds.length?'Escolhe o dia de treino para começar.':'Este plano ainda não tem dias. Adiciona o primeiro.'}</p>`+
+ ds.map(d=>{const m=dayLast(d),n=d.ex.length,f=S.fin&&S.fin[d.id],ft=f==today(),sg=!ft&&nx&&d.id==nx.id&&ds.length>1;return `<button class="wd ${ft?'donec':sg?'sug':''}" data-a="wgo" data-id="${d.id}"><span class="grow"><b>${esc(d.n)}</b><small>${n} exercício${n==1?'':'s'}${ft?' · <span class="ok">✓ Concluído hoje</span>':f?` · <span class="ok">✓</span> concluído ${fdw(f)}`:m?' · última vez '+fdw(m):' · ainda não feito'}</small></span>${sg?'<span class="tag">Sugerido</span>':''}${ft?'<span class="ckb">✓</span>':'<span class="go">→</span>'}</button>`}).join('')+
+ `<button class="ghost" style="width:100%" data-a="wnew">+ Adicionar dia</button>
+ <button class="ghost danger ${on?'sure':''}" style="width:100%" data-a="rmplan">${on?'Confirmar: eliminar este plano':'🗑 Eliminar plano'}</button>${on?'<p class="mu sm" style="margin:0">Os dias e exercícios deste plano são apagados. As cargas registadas ficam guardadas: se voltares a criar um exercício com o mesmo nome, o histórico volta a aparecer.</p>':''}</div>`}
 const runBar=d=>`<div class="runbar"><div class="rt"><span class="dot"></span>Em treino<b>${esc(d.n)}</b></div><button class="ghost" data-a="wswap">Trocar</button><button class="btn" data-a="wend">Terminar</button></div>`;
+// Gerador de planos de treino (sem IA): regras + biblioteca de exercícios
+let gen=null;
+const GML={peito:'Peito',costas:'Costas',ombros:'Ombros',rear:'Ombros',biceps:'Bíceps',triceps:'Tríceps',quads:'Quadríceps',hams:'Posteriores',glutes:'Glúteos',calves:'Gémeos',abs:'Abdominais',cardio:'Cardio'};
+// [nome, material (g ginásio, b barra, d halteres, c sem material), tipo (c composto, i isolado), articulações (s ombro, k joelho, l lombar)]
+const GP={
+ peito:[['Supino reto com barra','b','c','s'],['Supino reto com halteres','d','c','s'],['Supino inclinado com halteres','d','c','s'],['Supino inclinado com barra','b','c','s'],['Supino reto na máquina','g','c',''],['Supino inclinado na máquina','g','c',''],['Flexões','c','c','s'],['Peck deck (voador)','g','i',''],['Crossover na polia média','g','i',''],['Aberturas com halteres','d','i','s']],
+ costas:[['Puxada à frente pegada larga','g','c',''],['Remada sentada na polia','g','c',''],['Remada unilateral com halter','d','c',''],['Puxada à frente pegada neutra','g','c',''],['Remada curvada com barra','b','c','l'],['Remada na máquina','g','c',''],['Elevações pegada larga','gc','c','s'],['Remada em T','b','c','l'],['Pullover na polia','g','i',''],['Pullover com halter','d','i','s']],
+ ombros:[['Press militar com halteres','d','c','s'],['Press de ombros na máquina','g','c','s'],['Press militar com barra','b','c','sl'],['Arnold press','d','c','s'],['Elevações laterais com halteres','d','i','s'],['Elevações laterais na polia','g','i','s'],['Elevações laterais na máquina','g','i','s']],
+ rear:[['Face pull','g','i',''],['Voador invertido','gd','i','']],
+ biceps:[['Curl com barra W','b','i',''],['Curl com halteres alternado','d','i',''],['Curl martelo','d','i',''],['Curl na polia','g','i',''],['Curl Scott','g','i','']],
+ triceps:[['Extensão na polia com corda','g','i',''],['Extensão na polia com barra','g','i',''],['Testa (skull crusher)','b','i','s'],['Extensão acima da cabeça com halter','d','i','s'],['Kickback de tríceps','d','i',''],['Dips em banco','c','i','s']],
+ quads:[['Agachamento com barra','b','c','kl'],['Leg press','g','c','k'],['Agachamento goblet','d','c','k'],['Hack squat','g','c','k'],['Agachamento búlgaro','dc','c','k'],['Afundos a andar','dc','c','k'],['Afundos estáticos','dc','c','k'],['Step-ups','dc','c','k'],['Extensão de pernas','g','i','k']],
+ hams:[['Peso morto romeno','bd','c','l'],['Curl de pernas deitado','g','i',''],['Curl de pernas sentado','g','i',''],['Good mornings','b','c','l']],
+ glutes:[['Hip thrust','bd','c',''],['Ponte de glúteo','c','i',''],['Abdução na máquina','g','i',''],['Kickback de glúteo na polia','g','i','']],
+ calves:[['Elevação de gémeos em pé','c','i',''],['Elevação de gémeos sentado','g','i','']],
+ abs:[['Prancha frontal','c','i',''],['Crunch na polia','g','i',''],['Crunch','c','i',''],['Prancha lateral','c','i',''],['Elevação de pernas suspenso','c','i','s'],['Ab wheel (rodinha)','c','i','l'],['Russian twist','c','i','l']],
+ cardio:[['Bicicleta estática','g','i',''],['Elíptica','g','i',''],['Passadeira','g','i','k'],['Remo','g','i','l'],['Corda','c','i','k'],['Burpees','c','i','ks']]};
+const GT={
+ CT:[['peito','c'],['peito','c'],['triceps',''],['peito','i'],['triceps',''],['peito','i'],['triceps','']],
+ CB:[['costas','c'],['costas','c'],['biceps',''],['costas','c'],['biceps',''],['costas','i'],['biceps','']],
+ PG:[['quads','c'],['hams','c'],['glutes','c'],['quads',''],['hams','i'],['glutes',''],['calves',''],['abs','']],
+ PG2:[['hams','c'],['glutes','c'],['quads','c'],['hams','i'],['glutes',''],['quads',''],['calves',''],['abs','']],
+ OA:[['ombros','c'],['ombros','i'],['abs',''],['rear',''],['ombros','i'],['abs',''],['abs','']],
+ SU:[['peito','c'],['costas','c'],['ombros','c'],['biceps',''],['triceps',''],['costas',''],['peito','i'],['rear','']]};
+const GTN={CT:'Peito e Tríceps',CB:'Costas e Bíceps',PG:'Pernas e Glúteos',PG2:'Posteriores e Glúteos',OA:'Ombros e Abdominais',SU:'Superiores completo'};
+const PRM={peito:['peito'],costas:['costas'],ombros:['ombros'],bracos:['biceps','triceps'],pernas:['quads','hams'],gluteos:['glutes'],abs:['abs']};
+const AVM={a_peito:['peito'],a_costas:['costas'],a_ombros:['ombros','rear'],a_bracos:['biceps','triceps'],a_pernas:['quads','hams','glutes','calves'],a_abs:['abs']};
+const GOALN={f:'Força',m:'Massa muscular',g:'Perder gordura'},EQN={g:'Ginásio completo',d:'Halteres e banco',c:'Em casa, sem material'},LVN={b:'Iniciante',i:'Intermédio',a:'Avançado'};
+function gRnd(seed){let x=(seed*7919+17)%233280;return()=>{x=(x*9301+49297)%233280;return x/233280}}
+function gSets(e,g){const[n,,t]=e;if(/^Prancha/.test(n))return '3×30–45 s';if(GP.abs.some(a=>a[0]==n))return '3×12–15';
+ const C={f:['4×5–6','3×8–10'],m:['4×8–10','3×10–12'],g:['3×10–12','3×12–15']}[g.goal];let s=t=='c'?C[0]:C[1];if(g.lvl=='b')s=s.replace(/^4/,'3');return s}
+function gCardioS(n,g){return n=='Burpees'?'3×10':n=='Corda'?'10 min':g.goal=='g'?'20 min':'10–15 min'}
+function buildPlan(g){const rnd=gRnd(g.seed),allow={g:'gbdc',d:'dc',c:'c'}[g.eq],jf=g.avd.filter(a=>a[0]=='j').map(a=>a[2]),avM=new Set(g.avd.flatMap(a=>AVM[a]||[])),pm=g.pri.flatMap(p=>PRM[p]||[]).filter(m=>!avM.has(m));
+ let split=({2:['SU','PG'],3:['CT','CB','PG'],4:['CT','CB','PG','SU'],5:['CT','CB','PG','OA','SU'],6:['CT','CB','PG','OA','SU','PG2']})[g.days];
+ if(avM.has('quads')&&avM.has('hams'))split=split.map(t=>t=='PG'||t=='PG2'?(split.includes('OA')?'SU':'OA'):t);
+ const add3=g.days==3?{CT:[3,['ombros','i']],CB:[3,['rear','']]}:{};
+ const n0={30:4,45:5,60:6,75:7}[g.time]-(g.lvl=='b'?1:0),used={},miss=new Set();
+ const ok=e=>[...e[1]].some(x=>allow.includes(x))&&!jf.some(j=>e[3].includes(j));
+ const pick=(m,pref,day)=>{const c=(GP[m]||[]).filter(e=>ok(e)&&!day.has(e[0]));if(!c.length){if(!(GP[m]||[]).some(ok))miss.add(m);return null}
+  return c.map(e=>[e,(pref&&e[2]!=pref?10:0)+(used[e[0]]||0)*3+GP[m].indexOf(e)*.35+(g.eq!='c'&&e[1]=='c'&&m!='abs'?2.5:0)+rnd()*1.2]).sort((a,b)=>a[1]-b[1])[0][0]};
+ const carDays=g.car=='a'?split.map((_,i)=>i):g.car=='s'?(split.length<=2?[0,1]:[1,split.length-1]):[];
+ const days=split.map((tk,di)=>{let base=GT[tk].slice();if(add3[tk])base.splice(add3[tk][0],0,add3[tk][1]);let sl=base.filter(([m])=>!avM.has(m));let b=0;
+  for(const m of pm){if(b>=1)break;if(base.some(s=>s[0]==m)){sl.splice(1,0,[m,'']);b++}}
+  const cap=n0+b,ds=new Set(),ex=[];
+  for(const[m,p]of sl){if(ex.length>=cap)break;const e=pick(m,p,ds);if(!e)continue;ds.add(e[0]);used[e[0]]=(used[e[0]]||0)+1;ex.push({n:e[0],m,s:gSets(e,g)})}
+  const mus=[...new Set(sl.map(s=>s[0]))];for(let i=0;ex.length<cap&&mus.length&&i<mus.length*3;i++){const m=mus[i%mus.length],e=pick(m,'',ds);if(e){ds.add(e[0]);used[e[0]]=(used[e[0]]||0)+1;ex.push({n:e[0],m,s:gSets(e,g)})}}
+  if(carDays.includes(di)){const e=pick('cardio','',ds);if(e){used[e[0]]=(used[e[0]]||0)+1;ex.push({n:e[0],m:'cardio',s:gCardioS(e[0],g)})}}
+  const grp=m=>m=='quads'||m=='hams'?(tk=='PG2'?'Posteriores':'Pernas'):GML[m],fin=e=>e.m=='cardio'||(tk!='OA'&&(e.m=='abs'||e.m=='calves'))||((tk=='CT'||tk=='CB')&&(e.m=='ombros'||e.m=='rear'));
+  const ord=m=>{const i=base.findIndex(s=>grp(s[0])==grp(m));return i<0?99:i},lb=[...new Set(ex.filter(e=>!fin(e)).sort((a,b)=>ord(a.m)-ord(b.m)).map(e=>grp(e.m)))];let nm=tk=='SU'?GTN.SU:lb.length?lb.slice(0,2).join(' e '):GTN[tk];if(g.days==3&&(tk=='CT'||tk=='CB')&&ex.some(e=>e.m=='ombros'||e.m=='rear'))nm+=' (+ ombros)';
+  return {n:`Dia ${di+1} · ${nm}`,ex}});
+ return {days,miss:[...miss].map(m=>GML[m]).filter((v,i,a)=>a.indexOf(v)==i)}}
+function vGenForm(){const g=gen,ch=(k,v,l)=>`<button class="chip ${g[k]==v?'on':''}" data-a="gopt" data-k="${k}" data-v="${v}">${l}</button>`,mc=(k,v,l)=>`<button class="chip ${g[k].includes(v)?'on':''}" data-a="gmul" data-k="${k}" data-v="${v}">${l}</button>`,q=(t,s)=>`<p class="gq">${t}${s?` <small>${s}</small>`:''}</p>`;
+ return `<div class="row" style="margin-bottom:6px">${BACK('gback')}<h2 class="grow" style="font-size:28px;margin:0">Gerar plano</h2></div><p class="mu sm" style="margin:0 0 14px">Responde e a app monta um plano de treino com exercícios da biblioteca.</p>
+ <div class="card">${q('Objetivo')}<div class="gch">${ch('goal','f','Força')}${ch('goal','m','Massa muscular')}${ch('goal','g','Perder gordura')}</div>
+ ${q('Dias de treino por semana')}<div class="gch">${[2,3,4,5,6].map(v=>ch('days',v,v+' dias')).join('')}</div>
+ ${q('Tempo por treino')}<div class="gch">${ch('time',30,'30 min')}${ch('time',45,'45 min')}${ch('time',60,'60 min')}${ch('time',75,'75+ min')}</div>
+ ${q('Nível')}<div class="gch">${ch('lvl','b','Iniciante')}${ch('lvl','i','Intermédio')}${ch('lvl','a','Avançado')}</div>
+ ${q('Material')}<div class="gch">${ch('eq','g','Ginásio completo')}${ch('eq','d','Halteres e banco')}${ch('eq','c','Em casa, sem material')}</div>
+ ${q('Dar prioridade a','opcional')}<div class="gch">${mc('pri','pernas','Pernas')}${mc('pri','gluteos','Glúteos')}${mc('pri','peito','Peito')}${mc('pri','costas','Costas')}${mc('pri','ombros','Ombros')}${mc('pri','bracos','Braços')}${mc('pri','abs','Abdominais')}</div>
+ ${q('Não treinar','opcional')}<div class="gch">${mc('avd','a_peito','Peito')}${mc('avd','a_costas','Costas')}${mc('avd','a_ombros','Ombros')}${mc('avd','a_bracos','Braços')}${mc('avd','a_pernas','Pernas')}${mc('avd','a_abs','Abdominais')}</div>
+ ${q('Proteger articulações','evita exercícios que as forçam')}<div class="gch">${mc('avd','j_s','Ombro')}${mc('avd','j_k','Joelho')}${mc('avd','j_l','Zona lombar')}</div>
+ ${q('Cardio')}<div class="gch" style="margin-bottom:0">${ch('car','n','Não')}${ch('car','s','2 vezes por semana')}${ch('car','a','Em todos os treinos')}</div></div>
+ ${g.avd.length?'<p class="mu sm" style="margin:0 0 12px">⚠️ O plano só evita os exercícios assinalados. Se tens um problema de saúde, confirma com um médico ou fisioterapeuta o que podes fazer.</p>':''}
+ <button class="btn gbig" data-a="gmake">⚡ Gerar plano</button>`}
+function vGenRes(){const g=gen,p=g.plan,has=S.days.some(d=>d.ex.length);
+ return `<div class="row" style="margin-bottom:6px">${BACK('gedit')}<h2 class="grow" style="font-size:28px;margin:0">O teu plano</h2></div>
+ <p class="mu sm" style="margin:0 0 12px">${g.days} dias por semana · ~${g.time} min · ${GOALN[g.goal]} · ${LVN[g.lvl]} · ${EQN[g.eq]}</p>
+ ${p.miss.length?`<div class="diag y" style="margin-bottom:12px"><span class="sm">Não encontrei exercícios compatíveis (com o material e as restrições escolhidas) para: <b>${p.miss.join(', ')}</b>.</span></div>`:''}
+ ${p.days.map(d=>`<div class="ex"><h2 style="margin-bottom:6px">${esc(d.n)}</h2>${d.ex.map(e=>{const a=animFor(e.n);return `<div class="gi">${a?`<span class="th">${a}</span>`:''}<span class="grow">${esc(e.n)}</span><b>${esc(e.s)}</b></div>`}).join('')}</div>`).join('')}
+ ${g.avd.length?'<p class="mu sm" style="margin:0 0 12px">⚠️ Este plano só evita os exercícios assinalados e não substitui a opinião de um médico ou fisioterapeuta.</p>':''}
+ <button class="ghost" style="width:100%;margin-bottom:10px" data-a="gagain">🔄 Gerar outra versão</button>
+ <button class="btn gbig" data-a="gapply" data-m="add">📁 Guardar como «${esc(autoName())}»</button>`}
+function autoName(){const b='Treino automático',ns=new Set((S.plans||[]).map(p=>p.n));if(!ns.has(b))return b;let i=2;while(ns.has(b+' '+i))i++;return b+' '+i}
+function applyPlan(){const p=gen.plan,taken=new Set(),pl={id:uid(),n:autoName(),auto:true};if(!Array.isArray(S.plans))S.plans=[];S.plans.push(pl);
+ const nd=p.days.map(d=>({id:uid(),n:d.n,p:pl.id,ex:d.ex.map(e=>{let id=exId(e.n);if(taken.has(id))id=uid();taken.add(id);return {id,n:e.n,s:e.s}})}));
+ S.days.push(...nd);gen=null;pv=pl.id;armed=null;save();render();scrollTo(0,0);$('st').textContent='Pasta «'+pl.n+'» criada ✓'}
 const tSeg=()=>`<div class="seg" style="margin-bottom:12px"><button data-a="tsub" data-s="t" class="${tsub!='h'?'on':''}">Treino de hoje</button><button data-a="tsub" data-s="h" class="${tsub=='h'?'on':''}">Histórico</button></div>`;
 function vHist(d){if(!d.ex.length)return '<div class="empty">Este dia ainda não tem exercícios.</div>';
  return `<p class="mu sm" style="margin:0 0 10px">Todos os treinos registados em <b>${esc(d.n)}</b>, do mais recente para o mais antigo.</p>`+d.ex.map(x=>{const ck=cKind(x.n),all=L(x.id),ds=[...new Set(all.map(l=>l.d))].sort().reverse(),sh=histAll[x.id]?ds:ds.slice(0,5);
@@ -325,6 +428,16 @@ function vHist(d){if(!d.ex.length)return '<div class="empty">Este dia ainda não
    if(ck)sum=cSum(ls,ck);else{const v=vol(ls),od=ds[ds.indexOf(dt)+1],ov=od?vol(all.filter(l=>l.d==od)):null;sum=`Total ${fk(v)} kg`;if(ov){const p=(v/ov-1)*100;if(Math.abs(p)>=1)tr=` <span class="${p>0?'dn':'up'}">${p>0?'▲':'▼'} ${fk(Math.abs(p))}%</span>`}}
    return `<div class="hs ${i==0?'f':''}"><div class="hd"><b>${fdw(dt)}</b><span class="mu">${sum}${tr}</span></div><div class="hsets">${ls.map(l=>`<span>${ck?cLine(l,ck):l.kg>0?`${l.r} × ${fk(l.kg)} kg`:`${l.r} reps`}</span>`).join('')}</div></div>`}).join('');
   return `<div class="ex"><div class="row" style="margin-bottom:6px"><h2 class="grow">${esc(x.n)}</h2><span class="mu sm">${ds.length} treino${ds.length==1?'':'s'}</span></div>${ds.length?ses:'<p class="mu sm" style="margin:0">Ainda sem registos.</p>'}${ds.length>5?`<button class="ghost" style="width:100%;margin-top:6px" data-a="hall" data-id="${x.id}">${histAll[x.id]?'Mostrar menos':'Ver todos ('+ds.length+')'}</button>`:''}</div>`}).join('')}
+let exTab={};
+function exSeg(x){const n=new Set(L(x.id).map(l=>l.d)).size,h=exTab[x.id]=='h';
+ return `<div class="seg exs"><button data-a="exv" data-id="${x.id}" data-v="r" class="${h?'':'on'}">Registar</button><button data-a="exv" data-id="${x.id}" data-v="h" class="${h?'on':''}">Histórico${n?` (${n})`:''}</button></div>`}
+function exHist(x){const ck=cKind(x.n),all=L(x.id),ds=[...new Set(all.map(l=>l.d))].sort().reverse(),sh=histAll[x.id]?ds:ds.slice(0,5);
+ if(!ds.length)return '<p class="mu sm" style="margin:2px 0 4px">Ainda sem registos. Faz as séries em «Registar» e aparecem aqui.</p>';
+ let top='';if(!ck){const w=all.filter(l=>l.kg>0);if(w.length){const b=w.reduce((m,l)=>l.kg>m.kg||(l.kg==m.kg&&l.r>m.r)?l:m,w[0]);top=`<p class="sm" style="margin:0 0 6px"><span class="mu">Recorde:</span> <b style="color:var(--ac2)">${b.r} × ${fk(b.kg)} kg</b> <span class="mu">(${fd(b.d)})</span></p>`}}
+ const ses=sh.map((dt,i)=>{const ls=all.filter(l=>l.d==dt);let sum,tr='';
+  if(ck)sum=cSum(ls,ck);else{const v=vol(ls),od=ds[ds.indexOf(dt)+1],ov=od?vol(all.filter(l=>l.d==od)):null;sum=`Total ${fk(v)} kg`;if(ov){const p=(v/ov-1)*100;if(Math.abs(p)>=1)tr=` <span class="${p>0?'dn':'up'}">${p>0?'▲':'▼'} ${fk(Math.abs(p))}%</span>`}}
+  return `<div class="hs ${i==0?'f':''}"><div class="hd"><b>${fdw(dt)}${dt==today()?' · hoje':''}</b><span class="mu">${sum}${tr}</span></div><div class="hsets">${ls.map(l=>`<span>${ck?cLine(l,ck):l.kg>0?`${l.r} × ${fk(l.kg)} kg`:`${l.r} reps`}</span>`).join('')}</div></div>`}).join('');
+ return top+ses+(ds.length>5?`<button class="ghost" style="width:100%;margin-top:6px" data-a="hall" data-id="${x.id}">${histAll[x.id]?'Mostrar menos':'Ver todos ('+ds.length+')'}</button>`:'')}
 function vEx(x){
  const all=L(x.id),td=all.map((l,j)=>[l,j]).filter(([l])=>l.d==today()),past=all.filter(l=>l.d!=today()),
   lastD=past.length?past[past.length-1].d:null,lastV=lastD?vol(past.filter(l=>l.d==lastD)):0,
@@ -338,9 +451,9 @@ function vEx(x){
   :s?`<div class="ph"><img src="${esc(s)}" alt="${esc(x.n)}" loading="lazy"><div class="pa">${x.img?`<label>Trocar${fin}</label><button data-a="rmph" data-id="${x.id}">Remover</button>`:`<label>Usar foto minha${fin}</label>`}</div></div>`
   :animFor(x.n)?`<div class="ph anim">${animFor(x.n)}<div class="pa"><label>Usar foto minha${fin}</label></div></div>`
   :`<label class="addph">＋ Adicionar foto${fin}</label>`;
- const ck=cKind(x.n);if(ck)return `<div class="ex">${head}${photo}${vCx(x,ck)}</div>`;
- return `<div class="ex">${head}${photo}
- <div class="sets">${td.map(([l,j],i)=>`<div class="set"><span class="n">${i+1}</span><span class="v">${l.r} reps × ${r1(l.kg)} kg</span><span class="t">${r1(l.r*l.kg)} kg</span><button class="ic" data-a="rmset" data-id="${x.id}" data-j="${j}" aria-label="Apagar série">✕</button></div>`).join('')}</div>
+ const ck=cKind(x.n),seg=exSeg(x);if(exTab[x.id]=='h')return `<div class="ex">${head}${photo}${seg}${exHist(x)}</div>`;if(ck)return `<div class="ex">${head}${photo}${seg}${vCx(x,ck)}</div>`;
+ return `<div class="ex">${head}${photo}${seg}
+ <div class="sets">${td.length>3?`<div class="more">+ ${td.length-3} série${td.length-3==1?'':'s'} anterior${td.length-3==1?'':'es'} · vê no Histórico</div>`:''}${td.map(([l,j],i)=>`<div class="set"><span class="n">${i+1}</span><span class="v">${l.r} reps × ${r1(l.kg)} kg</span><span class="t">${r1(l.r*l.kg)} kg</span><button class="ic" data-a="rmset" data-id="${x.id}" data-j="${j}" aria-label="Apagar série">✕</button></div>`).slice(-3).join('')}</div>
  ${td.length?`<div class="sm" style="margin:-4px 0 10px">Total hoje: <b style="color:var(--ac2)">${r1(vol(td.map(([l])=>l)))} kg</b></div>`:''}
  ${isDone(x.id)?doneBox(x):lastBox(x,td.length)+`<div class="add"><input id="r-${x.id}" inputmode="numeric" placeholder="${phR(x,td.length)}" aria-label="Repetições"><input id="k-${x.id}" inputmode="decimal" placeholder="Carga kg" aria-label="Carga em kg" value="${kgDef(x,td.length,prev)}"><button class="btn" data-a="log" data-id="${x.id}">+ Série</button></div>`+(td.length?finB(x.id):'')}
  <div class="err" id="e-${x.id}"></div></div>`}
@@ -721,14 +834,22 @@ const FP={
  salada:'<ellipse cx="-9" cy="-2" rx="10" ry="6" fill="#4aa857"/><ellipse cx="3" cy="-6" rx="10" ry="6" fill="#5fbf6a"/><ellipse cx="9" cy="3" rx="9" ry="6" fill="#4aa857"/><ellipse cx="-3" cy="5" rx="9" ry="6" fill="#5fbf6a"/><circle cx="8" cy="-4" r="4" fill="#e5483b"/><circle cx="-8" cy="6" r="3.5" fill="#e5483b"/>',
  batatadoce:'<g fill="#e8792b"><rect x="-14" y="-8" width="8" height="8" rx="2"/><rect x="-2" y="-10" width="8" height="8" rx="2"/><rect x="6" y="-2" width="8" height="8" rx="2"/><rect x="-8" y="0" width="8" height="8" rx="2"/><rect x="2" y="6" width="8" height="8" rx="2"/></g>',
  batata:'<g fill="#f5c04a"><rect x="-14" y="-10" width="5" height="20" rx="2" transform="rotate(20)"/><rect x="-6" y="-11" width="5" height="20" rx="2" transform="rotate(-12)"/><rect x="2" y="-9" width="5" height="20" rx="2" transform="rotate(8)"/><rect x="9" y="-10" width="5" height="20" rx="2" transform="rotate(-20)"/></g>',
+ atum:'<path d="M-16 -4q6-8 14-4q10-6 16 2q4 8-6 12q-10 6-20 0q-6-4-4-10z" fill="#c9a28a"/><path d="M-8 -2l6 4M2 -4l6 5M-2 4l5 2" stroke="#a98068" stroke-width="2" stroke-linecap="round"/>',
+ massa:'<g fill="#f2cf6b"><rect x="-16" y="-8" width="12" height="5" rx="2" transform="rotate(-25)"/><rect x="-2" y="-10" width="12" height="5" rx="2" transform="rotate(15)"/><rect x="4" y="0" width="12" height="5" rx="2" transform="rotate(-10)"/><rect x="-12" y="2" width="12" height="5" rx="2" transform="rotate(20)"/><rect x="-4" y="6" width="12" height="5" rx="2" transform="rotate(-30)"/></g>',
+ grao:'<g fill="#d9b77a"><circle cx="-8" cy="-4" r="4"/><circle cx="0" cy="-6" r="4"/><circle cx="8" cy="-3" r="4"/><circle cx="-4" cy="3" r="4"/><circle cx="4" cy="4" r="4"/><circle cx="11" cy="5" r="3.5"/><circle cx="-11" cy="4" r="3.5"/></g>',
+ abacate:'<ellipse rx="12" ry="16" fill="#3d6b2a"/><ellipse rx="9" ry="13" fill="#b9d36a"/><circle cy="3" r="5" fill="#7a4a2a"/>',
+ couveflor:'<g fill="#efe9da"><circle cx="-8" cy="-2" r="7"/><circle cx="2" cy="-7" r="7"/><circle cx="9" cy="1" r="6"/><circle cx="0" cy="5" r="6"/></g>',
  fruta:'<circle r="11" fill="#d93b3b"/><path d="M0 -10q2-6 6-7" stroke="#6b4a2a" stroke-width="2" fill="none"/><ellipse cx="7" cy="-15" rx="4" ry="2" fill="#5fbf6a"/>'};
 const FPC={salmao:'#ff8a5c',vaca:'#7a3b22',frango:'#d9a066',camarao:'#ff7a4a',fiambre:'#f0a3a3',ovo:'#f4f1ea',queijo:'#f5c04a'};
 function foodSvg(o){const nm=nrm(o.n||''),t=nrm((o.n||'')+' '+(o.ing||[]).join(' ')),h=r=>r.test(t),G=(k,x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})">${FP[k]}</g>`;
  const pr=[],sd=[];
- if(h(/salmao/))pr.push('salmao');if(h(/camarao/))pr.push('camarao');if(h(/vaca|bife/))pr.push('vaca');if(h(/frango/))pr.push('frango');if(h(/fiambre|peru/))pr.push('fiambre');if(h(/ovo/))pr.push('ovo');if(h(/queijo/))pr.push('queijo');
- if(h(/arroz/))sd.push('arroz');if(h(/batata-doce|batata doce/))sd.push('batatadoce');else if(h(/batata/))sd.push('batata');if(h(/brocolo/))sd.push('brocolos');if(h(/salada|alface|legume|tomate|pimento|curgete/))sd.push('salada');if(h(/maca|pera|fruta\b|peca de fruta/))sd.push('fruta');
+ if(h(/salmao/))pr.push('salmao');if(h(/atum/))pr.push('atum');if(h(/camarao/))pr.push('camarao');if(h(/vaca|bife/))pr.push('vaca');if(h(/frango/))pr.push('frango');if(h(/fiambre|peru/))pr.push('fiambre');if(h(/ovo/))pr.push('ovo');if(h(/queijo/))pr.push('queijo');
+ if(h(/arroz/))sd.push('arroz');if(h(/\bmassa|fusilli|esparguete|penne/))sd.push('massa');if(h(/grao/))sd.push('grao');if(h(/abacate/))sd.push('abacate');if(h(/couve-flor/))sd.push('couveflor');if(h(/batata-doce|batata doce/))sd.push('batatadoce');else if(h(/batata/))sd.push('batata');if(h(/brocolo/))sd.push('brocolos');if(h(/salada|alface|legume|tomate|pimento|curgete/))sd.push('salada');if(h(/maca|pera|fruta\b|peca de fruta/))sd.push('fruta');
  const fc=FPC[pr[0]]||'#d9a066';let s='';
- if(/^iogurte/.test(nm)){let tp='';
+ if(/^(iogurte|taca de iogurte)/.test(nm)){let tp='';
+  if(h(/granola/))tp+='<g fill="#b9844a"><path d="M62 48q4-4 8-1q3 4-1 6q-5 1-7-5z"/><path d="M76 52q5-3 8 1q1 4-4 5q-5-1-4-6z"/><path d="M88 45q4-3 8 0q2 4-2 6q-5 0-6-6z"/><path d="M98 53q4-4 8 0q1 4-3 5q-5 0-5-5z"/><path d="M70 56q3-3 6 0q0 3-3 3q-3 0-3-3z"/></g>';
+  if(h(/morango/))tp+='<circle cx="116" cy="48" r="5" fill="#d93b3b"/><circle cx="128" cy="52" r="5" fill="#d93b3b"/><circle cx="121" cy="57" r="4.5" fill="#d93b3b"/>';
+  if(h(/nozes/))tp+='<g fill="#9a6a3a"><ellipse cx="114" cy="49" rx="5" ry="4"/><ellipse cx="126" cy="54" rx="5" ry="4"/></g>';
   if(h(/aveia/))tp+='<g fill="#d9c08a"><ellipse cx="70" cy="50" rx="4" ry="2.5"/><ellipse cx="80" cy="55" rx="4" ry="2.5"/><ellipse cx="92" cy="47" rx="4" ry="2.5"/><ellipse cx="86" cy="52" rx="3.5" ry="2"/><ellipse cx="74" cy="45" rx="3.5" ry="2"/><ellipse cx="98" cy="55" rx="4" ry="2.5"/></g>';
   if(h(/frutos vermelhos/))tp+='<circle cx="112" cy="48" r="4.5" fill="#c0304a"/><circle cx="121" cy="52" r="4" fill="#5b3a8c"/><circle cx="128" cy="46" r="4.5" fill="#c0304a"/><circle cx="116" cy="56" r="3.5" fill="#5b3a8c"/><circle cx="134" cy="53" r="4" fill="#c0304a"/>';
   if(h(/banana/))tp+='<g fill="#f3e2a0" stroke="#e0c670" stroke-width="1.5"><circle cx="114" cy="48" r="6"/><circle cx="127" cy="52" r="6"/><circle cx="118" cy="57" r="5.5"/></g>';
@@ -743,6 +864,7 @@ function foodSvg(o){const nm=nrm(o.n||''),t=nrm((o.n||'')+' '+(o.ing||[]).join('
   if(pr.includes('fiambre'))top+='<rect x="-18" y="-16" width="34" height="26" rx="6" fill="#f0a3a3" transform="rotate(-6)"/>';
   if(pr.includes('queijo'))top+='<rect x="-16" y="-12" width="32" height="26" rx="2" fill="#f5c04a"/>';
   if(pr.includes('frango'))top+='<g transform="scale(.8)">'+FP.frango+'</g>';
+  if(sd.includes('abacate'))top+='<rect x="-17" y="-13" width="34" height="26" rx="8" fill="#b9d36a"/>';
   if(pr.includes('ovo'))top+=h(/mexido/)?'<path d="M-14 -6q6-8 12-2q8-6 12 2q6 6-2 10q-4 8-12 4q-10 2-10-6z" fill="#f5d25a"/>':h(/cozido/)?'<circle cx="-8" cy="-3" r="8" fill="#f4f1ea"/><circle cx="-8" cy="-3" r="4" fill="#f5b52e"/><circle cx="8" cy="5" r="8" fill="#f4f1ea"/><circle cx="8" cy="5" r="4" fill="#f5b52e"/>':'<g transform="scale(.9)">'+FP.ovo+'</g>';
   if(!top&&h(/manteiga/))top='<rect x="-8" y="-6" width="16" height="11" rx="2" fill="#f7e08a"/>';
   const sl=(x,y,r,tp='')=>`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-26 22V-8Q-26 -26 -12 -26Q0 -32 12 -26Q26 -26 26 -8V22Z" fill="#b5773a"/><path d="M-21 18V-7Q-21 -21 -10 -21Q0 -26 10 -21Q21 -21 21 -7V18Z" fill="#ecc98e"/>${tp}</g>`;
@@ -757,35 +879,16 @@ function fph(o){if(fobusy==o.id)return '<div class="addph">A carregar foto…</d
 function vOpt(o){if(ofEdit==o.id)return vOF(o);const op=openOpt==o.id,ing=o.ing||[],steps=String(o.prep||'').split('\n').map(s=>s.trim()).filter(Boolean),mac=[o.kcal!=null?o.kcal+' kcal':'',o.p!=null?fk(o.p)+' g prot.':''].filter(Boolean).join(' · ');
  return `<div class="op"><button class="oh" data-a="opt" data-id="${o.id}"><span class="oth">${fimg(o)}</span><span class="grow">${esc(o.n)}</span><small>${mac}</small></button>${op?`<div class="od">${fph(o)}${ing.length?`<h4>Ingredientes</h4><ul>${ing.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:''}${steps.length?`<h4>Modo de preparo</h4><ol>${steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}${!ing.length&&!steps.length?'<p class="mu sm">Ainda sem receita. Toca em Editar para juntar os ingredientes e o modo de preparo.</p>':''}<div class="row"><button class="ghost" data-a="editopt" data-id="${o.id}">Editar</button><span class="grow"></span><button class="ghost ${armed==o.id?'sure':''}" data-a="rmopt" data-id="${o.id}">${armed==o.id?'Confirmar apagar':'Apagar'}</button></div></div>`:''}</div>`}
 // Sugestões iniciais (só entram uma vez por plano; depois podes editar ou apagar)
-const SEED={cut:{
- pa:[['Tosta de ovos mexidos e queijo fresco',380,30,'2 fatias de pão de forma integral (60 g)|2 ovos + 2 claras|30 g de queijo fresco magro|Sal, pimenta e orégãos','Torrar o pão|Bater os ovos e as claras com sal e pimenta|Mexer numa frigideira antiaderente em lume médio, 2–3 minutos|Pôr o queijo fresco às fatias no pão e os ovos por cima'],
-  ['Iogurte proteico com aveia e frutos vermelhos',290,25,'1 iogurte proteico natural (200 g)|30 g de flocos de aveia|100 g de frutos vermelhos (podem ser congelados)|Canela q.b.','Deitar o iogurte numa taça|Juntar a aveia e os frutos vermelhos|Polvilhar com canela']],
- mm:[['Iogurte proteico e uma peça de fruta',180,15,'1 iogurte proteico (150 g)|1 maçã ou pera','Comer o iogurte com a fruta cortada por cima ou à parte'],
-  ['Tosta de peru e queijo light',170,17,'1 fatia de pão integral (30 g)|2 fatias de fiambre de peru (40 g)|1 fatia de queijo light (20 g)','Montar a tosta|Levar à tostadeira ou frigideira 3–4 minutos até o queijo derreter']],
- al:[['Salmão na air fryer com arroz e brócolos',570,38,'150 g de lombo de salmão|60 g de arroz basmati (cru)|150 g de brócolos|Sumo de ½ limão, sal, pimenta e alho em pó','Cozer o arroz (cerca de 12 minutos)|Temperar o salmão com limão, sal, pimenta e alho|Air fryer a 200 °C durante 10–12 minutos|Cozer os brócolos no micro-ondas 4 minutos com um pouco de água'],
-  ['Wrap de frango grelhado',370,38,'1 tortilha integral (60 g)|130 g de peito de frango|Alface e tomate|30 g de iogurte grego magro + alho em pó (molho)|Paprika, sal e pimenta','Cortar o frango em tiras e temperar com paprika, sal e pimenta|Grelhar na frigideira 6–8 minutos|Misturar o iogurte com o alho em pó|Aquecer a tortilha, pôr o molho, a salada e o frango e enrolar']],
- la:[['Pão com ovos cozidos e queijo fresco',300,22,'1 pão de mistura pequeno (50 g)|2 ovos|1 queijo fresco magro pequeno (40 g)','Cozer os ovos 9–10 minutos (podes cozer vários para a semana)|Abrir o pão, pôr o queijo fresco e os ovos às rodelas|Temperar com sal e pimenta'],
-  ['Iogurte proteico com amêndoas',220,22,'1 iogurte proteico (200 g)|15 g de amêndoas','Juntar as amêndoas picadas ao iogurte']],
- ja:[['Camarão salteado com alho, legumes e arroz',460,45,'200 g de camarão descascado|1 dente de alho|5 g de manteiga|200 g de legumes (pimento, curgete, cebola)|50 g de arroz (cru)|Salsa, sal e pimenta','Cozer o arroz|Derreter a manteiga na frigideira e alourar o alho picado|Juntar os legumes e saltear 5 minutos|Juntar o camarão 3–4 minutos até ficar rosado|Temperar com salsa e servir com o arroz'],
-  ['Kebab de frango em pão pita (versão leve)',360,40,'1 pão pita integral (60 g)|130 g de peito de frango em tiras|Cominhos, paprika, alho em pó e sal|Alface, tomate e cebola roxa|40 g de iogurte grego magro com alho e limão (molho)','Temperar o frango com as especiarias|Saltear na frigideira bem quente 6–8 minutos|Aquecer o pão pita e abrir|Rechear com a salada, o frango e o molho'],
-  ['Bife de vaca com batata-doce e salada',380,35,'150 g de bife de vaca magro (alcatra ou vazia)|150 g de batata-doce|Salada verde|5 ml de azeite, sal e pimenta','Cortar a batata-doce em cubos e levar à air fryer a 200 °C durante 15 minutos|Grelhar o bife 2–3 minutos de cada lado|Temperar a salada com o azeite']],
- ce:[['Iogurte proteico com canela',95,15,'1 iogurte proteico natural (150 g)|Canela q.b.','Polvilhar o iogurte com canela'],
-  ['Queijo fresco com tomate e orégãos',90,11,'1 queijo fresco magro (100 g)|1 tomate pequeno|Orégãos e sal','Cortar o queijo e o tomate às fatias e temperar']]},
-bulk:{
- pa:[['Iogurte proteico com aveia, banana e manteiga de amendoim',560,33,'1 iogurte proteico (200 g)|60 g de flocos de aveia|1 banana|15 g de manteiga de amendoim','Pôr o iogurte numa taça|Juntar a aveia e a banana às rodelas|Por cima, a manteiga de amendoim'],
-  ['Tosta mista reforçada com ovos mexidos',660,39,'2 fatias de pão de mistura (100 g)|10 g de manteiga|2 fatias de queijo (40 g)|2 fatias de fiambre (40 g)|2 ovos','Barrar o pão com manteiga e montar com o queijo e o fiambre|Tostar na frigideira ou tostadeira 4 minutos|Mexer os ovos numa frigideira 2–3 minutos|Servir os ovos ao lado ou dentro da tosta']],
- mm:[['Wrap de peru e queijo',350,24,'1 tortilha (60 g)|60 g de peito de peru fatiado|30 g de queijo|Alface','Pôr o peru, o queijo e a alface na tortilha e enrolar|Se quiseres, aquecer 1 minuto na frigideira'],
-  ['Pão com manteiga e queijo + iogurte proteico',430,27,'1 pão (60 g)|10 g de manteiga|30 g de queijo|1 iogurte proteico (150 g)','Barrar o pão com manteiga e juntar o queijo|Comer com o iogurte']],
- al:[['Kebab de vaca em pão pita',760,55,'2 pães pita (120 g)|180 g de bife de vaca (alcatra) em tiras finas|Cominhos, paprika, alho em pó, sal e pimenta|Alface, tomate e cebola|40 g de iogurte grego com alho e limão (molho)|30 g de queijo feta','Temperar a carne com as especiarias|Saltear em lume forte 3–4 minutos|Aquecer os pães pita|Rechear com a salada, a carne, o feta e o molho'],
-  ['Salmão com arroz, manteiga de alho e brócolos',830,46,'180 g de lombo de salmão|100 g de arroz (cru)|10 g de manteiga|1 dente de alho e sumo de limão|150 g de brócolos','Cozer o arroz|Salmão na air fryer a 200 °C durante 10–12 minutos|Derreter a manteiga com o alho picado e o limão e regar o salmão|Cozer os brócolos no micro-ondas 4 minutos com um pouco de água']],
- la:[['Tosta de frango e queijo',520,45,'2 fatias de pão (80 g)|100 g de frango grelhado desfiado (pode ser do almoço)|30 g de queijo|5 g de manteiga','Barrar o pão por fora com manteiga|Rechear com o frango e o queijo|Tostar na frigideira 3 minutos de cada lado'],
-  ['Ovos mexidos com pão e manteiga',490,25,'3 ovos|10 g de manteiga|2 fatias de pão (80 g)','Derreter metade da manteiga na frigideira e mexer os ovos 2–3 minutos|Torrar o pão e barrar com o resto da manteiga']],
- ja:[['Bife de vaca com batatas na air fryer e ovo',650,54,'200 g de bife de vaca (vazia)|250 g de batata|1 ovo|5 ml de azeite|Salada|Sal, pimenta e alho','Cortar as batatas em palitos, envolver no azeite e levar à air fryer a 200 °C durante 18–20 minutos|Grelhar o bife 2–3 minutos de cada lado|Estrelar o ovo|Servir com a salada'],
-  ['Wraps de camarão ao alho',750,58,'2 tortilhas (120 g)|200 g de camarão descascado|10 g de manteiga|2 dentes de alho|Alface|40 g de iogurte grego com limão (molho)|30 g de queijo ralado','Derreter a manteiga e alourar o alho|Juntar o camarão 3–4 minutos|Aquecer as tortilhas|Rechear com a alface, o camarão, o queijo e o molho e enrolar']],
- ce:[['Iogurte proteico com aveia e mel',275,24,'1 iogurte proteico (200 g)|30 g de flocos de aveia|10 g de mel','Misturar tudo numa taça'],
-  ['Pão com queijo e fiambre',275,17,'1 pão pequeno (50 g)|30 g de queijo|30 g de fiambre','Abrir o pão e rechear']]}};
-function seedFood(){if(!S.mode||!SEED[S.mode])return;if(!S.fseed||typeof S.fseed!='object')S.fseed={};if(S.fseed[S.mode])return;S.fseed[S.mode]=1;
- for(const k in SEED[S.mode])FM(k).push(...SEED[S.mode][k].map(([n,kcal,p,i,pr])=>({id:uid(),n,kcal,p,ing:i.split('|'),prep:pr.split('|').join('\n')})));save()}
+const SEED={"cut":{"pa":[["Tosta de ovos mexidos e queijo fresco",380,30,"2 fatias de pão de forma integral (60 g)|2 ovos + 2 claras|30 g de queijo fresco magro|Sal, pimenta e orégãos","Torrar o pão|Bater os ovos e as claras com sal e pimenta|Mexer numa frigideira antiaderente em lume médio, 2–3 minutos|Pôr o queijo fresco às fatias no pão e os ovos por cima"],["Iogurte proteico com aveia e frutos vermelhos",290,25,"1 iogurte proteico natural (200 g)|30 g de flocos de aveia|100 g de frutos vermelhos (podem ser congelados)|Canela q.b.","Deitar o iogurte numa taça|Juntar a aveia e os frutos vermelhos|Polvilhar com canela"]],"mm":[["Iogurte proteico e uma peça de fruta",180,15,"1 iogurte proteico (150 g)|1 maçã ou pera","Comer o iogurte com a fruta cortada por cima ou à parte"],["Tosta de peru e queijo light",170,17,"1 fatia de pão integral (30 g)|2 fatias de fiambre de peru (40 g)|1 fatia de queijo light (20 g)","Montar a tosta|Levar à tostadeira ou frigideira 3–4 minutos até o queijo derreter"]],"al":[["Salmão na air fryer com arroz",520,34,"150 g de lombo de salmão|60 g de arroz basmati (cru)|Sumo de ½ limão, sal, pimenta e alho em pó","Cozer o arroz (cerca de 12 minutos)|Temperar o salmão com limão, sal, pimenta e alho|Air fryer a 200 °C durante 10–12 minutos"],["Wrap de frango grelhado",370,38,"1 tortilha integral (60 g)|130 g de peito de frango|Alface e tomate|30 g de iogurte grego magro + alho em pó (molho)|Paprika, sal e pimenta","Cortar o frango em tiras e temperar com paprika, sal e pimenta|Grelhar na frigideira 6–8 minutos|Misturar o iogurte com o alho em pó|Aquecer a tortilha, pôr o molho, a salada e o frango e enrolar"]],"la":[["Pão com ovos cozidos e queijo fresco",300,22,"1 pão de mistura pequeno (50 g)|2 ovos|1 queijo fresco magro pequeno (40 g)","Cozer os ovos 9–10 minutos (podes cozer vários para a semana)|Abrir o pão, pôr o queijo fresco e os ovos às rodelas|Temperar com sal e pimenta"],["Iogurte proteico com amêndoas",220,22,"1 iogurte proteico (200 g)|15 g de amêndoas","Juntar as amêndoas picadas ao iogurte"]],"ja":[["Camarão salteado com alho e arroz",400,43,"200 g de camarão descascado|1 dente de alho|5 g de manteiga|50 g de arroz (cru)|Salsa, sal e pimenta","Cozer o arroz|Derreter a manteiga na frigideira e alourar o alho picado|Juntar o camarão 3–4 minutos até ficar rosado|Temperar com salsa e servir com o arroz"],["Kebab de frango em pão pita (versão leve)",360,40,"1 pão pita integral (60 g)|130 g de peito de frango em tiras|Cominhos, paprika, alho em pó e sal|Alface e tomate|40 g de iogurte grego magro com alho e limão (molho)","Temperar o frango com as especiarias|Saltear na frigideira bem quente 6–8 minutos|Aquecer o pão pita e abrir|Rechear com a salada, o frango e o molho"],["Bife de vaca com batata-doce e salada",380,35,"150 g de bife de vaca magro (alcatra ou vazia)|150 g de batata-doce|Salada verde|5 ml de azeite, sal e pimenta","Cortar a batata-doce em cubos e levar à air fryer a 200 °C durante 15 minutos|Grelhar o bife 2–3 minutos de cada lado|Temperar a salada com o azeite"]],"ce":[["Iogurte proteico com canela",95,15,"1 iogurte proteico natural (150 g)|Canela q.b.","Polvilhar o iogurte com canela"],["Queijo fresco com tomate e orégãos",90,11,"1 queijo fresco magro (100 g)|1 tomate pequeno|Orégãos e sal","Cortar o queijo e o tomate às fatias e temperar"]]},"bulk":{"pa":[["Iogurte proteico com aveia, banana e manteiga de amendoim",560,33,"1 iogurte proteico (200 g)|60 g de flocos de aveia|1 banana|15 g de manteiga de amendoim","Pôr o iogurte numa taça|Juntar a aveia e a banana às rodelas|Por cima, a manteiga de amendoim"],["Tosta mista reforçada com ovos mexidos",660,39,"2 fatias de pão de mistura (100 g)|10 g de manteiga|2 fatias de queijo (40 g)|2 fatias de fiambre (40 g)|2 ovos","Barrar o pão com manteiga e montar com o queijo e o fiambre|Tostar na frigideira ou tostadeira 4 minutos|Mexer os ovos numa frigideira 2–3 minutos|Servir os ovos ao lado ou dentro da tosta"]],"mm":[["Wrap de peru e queijo",350,24,"1 tortilha (60 g)|60 g de peito de peru fatiado|30 g de queijo|Alface","Pôr o peru, o queijo e a alface na tortilha e enrolar|Se quiseres, aquecer 1 minuto na frigideira"],["Pão com manteiga e queijo + iogurte proteico",430,27,"1 pão (60 g)|10 g de manteiga|30 g de queijo|1 iogurte proteico (150 g)","Barrar o pão com manteiga e juntar o queijo|Comer com o iogurte"]],"al":[["Kebab de vaca em pão pita",760,55,"2 pães pita (120 g)|180 g de bife de vaca (alcatra) em tiras finas|Cominhos, paprika, alho em pó, sal e pimenta|Alface e tomate|40 g de iogurte grego com alho e limão (molho)|30 g de queijo feta","Temperar a carne com as especiarias|Saltear em lume forte 3–4 minutos|Aquecer os pães pita|Rechear com a salada, a carne, o feta e o molho"],["Salmão com arroz e manteiga de alho",780,42,"180 g de lombo de salmão|100 g de arroz (cru)|10 g de manteiga|1 dente de alho e sumo de limão","Cozer o arroz|Salmão na air fryer a 200 °C durante 10–12 minutos|Derreter a manteiga com o alho picado e o limão e regar o salmão"]],"la":[["Tosta de frango e queijo",520,45,"2 fatias de pão (80 g)|100 g de frango grelhado desfiado (pode ser do almoço)|30 g de queijo|5 g de manteiga","Barrar o pão por fora com manteiga|Rechear com o frango e o queijo|Tostar na frigideira 3 minutos de cada lado"],["Ovos mexidos com pão e manteiga",490,25,"3 ovos|10 g de manteiga|2 fatias de pão (80 g)","Derreter metade da manteiga na frigideira e mexer os ovos 2–3 minutos|Torrar o pão e barrar com o resto da manteiga"]],"ja":[["Bife de vaca com batatas na air fryer e ovo",650,54,"200 g de bife de vaca (vazia)|250 g de batata|1 ovo|5 ml de azeite|Salada|Sal, pimenta e alho","Cortar as batatas em palitos, envolver no azeite e levar à air fryer a 200 °C durante 18–20 minutos|Grelhar o bife 2–3 minutos de cada lado|Estrelar o ovo|Servir com a salada"],["Wraps de camarão ao alho",750,58,"2 tortilhas (120 g)|200 g de camarão descascado|10 g de manteiga|2 dentes de alho|Alface|40 g de iogurte grego com limão (molho)|30 g de queijo ralado","Derreter a manteiga e alourar o alho|Juntar o camarão 3–4 minutos|Aquecer as tortilhas|Rechear com a alface, o camarão, o queijo e o molho e enrolar"]],"ce":[["Iogurte proteico com aveia e mel",275,24,"1 iogurte proteico (200 g)|30 g de flocos de aveia|10 g de mel","Misturar tudo numa taça"],["Pão com queijo e fiambre",275,17,"1 pão pequeno (50 g)|30 g de queijo|30 g de fiambre","Abrir o pão e rechear"]]}};
+const SEED2={"cut":{"pa":[["Iogurte natural com granola e morangos",285,24,"200 g de iogurte grego natural 0%|30 g de granola|100 g de morangos","Deitar o iogurte numa taça|Cortar os morangos ao meio|Juntar os morangos e, por cima, a granola (só no fim, para ficar estaladiça)"]],"mm":[["Iogurte natural com granola e canela",190,18,"170 g de iogurte grego natural 0%|20 g de granola|Canela q.b.","Deitar o iogurte numa taça|Juntar a granola e polvilhar com canela"],["Ovos cozidos com tomate cherry",160,13,"2 ovos|8 tomates cherry|Sal, pimenta e orégãos","Cozer os ovos 9–10 minutos e arrefecer em água fria|Descascar e cortar ao meio|Servir com os tomates e temperar"]],"al":[["Salada fria de frango e grão",380,38,"130 g de peito de frango|80 g de grão-de-bico cozido|Alface, tomate e pepino|10 ml de azeite e sumo de limão|Sal e pimenta","Grelhar o frango 6–8 minutos e deixar arrefecer (pode ser feito de véspera)|Cortar o frango em tiras e o tomate e o pepino em cubos|Juntar tudo numa taça com o grão escorrido|Temperar com azeite, limão, sal e pimenta"],["Salada fria de massa com atum",370,28,"50 g de massa fusilli (crua)|1 lata de atum ao natural (80 g escorrido)|30 g de milho|Tomate e pepino|5 ml de azeite, sal e orégãos","Cozer a massa 10 minutos, escorrer e passar por água fria|Escorrer o atum e o milho|Cortar o tomate e o pepino em cubos|Misturar tudo e temperar"],["Frango teriyaki rápido com arroz",370,38,"140 g de peito de frango|50 g de arroz (cru)|15 ml de molho de soja light|5 g de mel|Alho e gengibre ralado","Cozer o arroz|Cortar o frango em cubos e alourar na frigideira 5 minutos|Misturar a soja, o mel, o alho e o gengibre e envolver tudo 1 minuto|Servir com o arroz"]],"la":[["Iogurte natural com granola e mel",215,16,"150 g de iogurte grego natural 0%|25 g de granola|5 g de mel","Deitar o iogurte numa taça|Juntar a granola e regar com o mel"],["Wrap frio de frango e queijo fresco",300,28,"1 tortilha integral (60 g)|80 g de frango cozido desfiado|40 g de queijo fresco magro|Alface","Espalhar o queijo fresco na tortilha|Juntar a alface e o frango desfiado|Enrolar e cortar ao meio"]],"ja":[["Salada fria de camarão e abacate",280,32,"150 g de camarão cozido descascado|½ abacate (70 g)|Alface e tomate cherry|Sumo de lima, sal e pimenta","Cortar o abacate em cubos e regar com lima|Juntar a alface, os tomates e o camarão|Temperar com sal e pimenta"],["Frango ao caril rápido",245,35,"150 g de peito de frango|100 ml de leite de coco light|1 colher de chá de caril","Alourar o frango em cubos 5 minutos|Juntar o caril e o leite de coco e deixar 5 minutos em lume brando"],["Salada de salmão fumado",280,27,"100 g de salmão fumado|Rúcula e pepino|50 g de queijo fresco magro|5 ml de azeite e sumo de limão","Pôr a rúcula e o pepino às rodelas num prato|Juntar o salmão e o queijo fresco aos pedaços|Temperar com azeite e limão"]],"ce":[["Iogurte natural com nozes",155,16,"150 g de iogurte grego natural 0%|10 g de nozes","Juntar as nozes partidas ao iogurte"]]},"bulk":{"pa":[["Taça de iogurte natural com granola, banana e mel",600,32,"250 g de iogurte grego natural|60 g de granola|1 banana|10 g de mel","Deitar o iogurte numa taça|Juntar a banana às rodelas e a granola|Regar com o mel"],["Tostas de abacate e ovo",510,23,"2 fatias de pão de mistura (100 g)|½ abacate|2 ovos|Sal, pimenta e sumo de limão","Torrar o pão|Esmagar o abacate com limão, sal e pimenta e barrar o pão|Estrelar ou escalfar os ovos (3 minutos) e pôr por cima"]],"mm":[["Iogurte natural com granola e frutos secos",450,28,"200 g de iogurte grego natural|40 g de granola|20 g de amêndoas","Deitar o iogurte numa taça|Juntar a granola e as amêndoas picadas"]],"al":[["Salada fria de frango, massa e feta",730,53,"100 g de massa fusilli (crua)|150 g de peito de frango|40 g de queijo feta|Tomate cherry e pepino|10 ml de azeite e orégãos","Cozer a massa, escorrer e passar por água fria|Grelhar o frango, arrefecer e cortar em cubos|Cortar os tomates e o pepino|Misturar tudo com o feta e temperar"],["Bowl de frango teriyaki com arroz",630,49,"180 g de peito de frango|100 g de arroz (cru)|20 ml de molho de soja|10 g de mel|5 g de sementes de sésamo","Cozer o arroz|Alourar o frango em cubos 6 minutos|Envolver com a soja e o mel|Servir sobre o arroz com o sésamo"]],"la":[["Iogurte natural com granola e manteiga de amendoim",420,28,"200 g de iogurte grego natural|40 g de granola|15 g de manteiga de amendoim","Deitar o iogurte numa taça|Juntar a granola e a manteiga de amendoim por cima"],["Wrap de frango com queijo e molho de iogurte",440,40,"1 tortilha (60 g)|120 g de frango grelhado|30 g de queijo|Alface|30 g de iogurte natural com alho e limão (molho)","Grelhar o frango em tiras 6–8 minutos|Misturar o iogurte com alho e limão|Rechear a tortilha com alface, frango, queijo e molho e enrolar"]],"ja":[["Salada fria de atum, grão e ovo",490,40,"1 lata de atum ao natural (80 g escorrido)|120 g de grão-de-bico cozido|2 ovos cozidos|Tomate|10 ml de azeite, sal e salsa","Cozer os ovos 10 minutos e arrefecer|Escorrer o atum e o grão|Cortar o tomate|Juntar tudo com os ovos às rodelas e temperar"],["Frango na air fryer com batata-doce",550,50,"200 g de peito de frango|250 g de batata-doce|10 ml de azeite|Paprika, alho em pó e sal|Salada","Cortar a batata-doce em cubos, envolver em metade do azeite e levar à air fryer a 200 °C durante 18 minutos|Temperar o frango com paprika, alho e sal e juntar à air fryer nos últimos 12 minutos|Servir com a salada"]],"ce":[["Iogurte natural com granola",285,23,"200 g de iogurte grego natural|30 g de granola","Juntar a granola ao iogurte na hora de comer"]]}};
+// receitas sem legumes cozinhados: atualiza as que ainda estão como vieram
+const VEGFIX=[["Salmão na air fryer com arroz e brócolos","150 g de lombo de salmão|60 g de arroz basmati (cru)|150 g de brócolos|Sumo de ½ limão, sal, pimenta e alho em pó",["Salmão na air fryer com arroz",520,34,"150 g de lombo de salmão|60 g de arroz basmati (cru)|Sumo de ½ limão, sal, pimenta e alho em pó","Cozer o arroz (cerca de 12 minutos)|Temperar o salmão com limão, sal, pimenta e alho|Air fryer a 200 °C durante 10–12 minutos"]],["Camarão salteado com alho, legumes e arroz","200 g de camarão descascado|1 dente de alho|5 g de manteiga|200 g de legumes (pimento, curgete, cebola)|50 g de arroz (cru)|Salsa, sal e pimenta",["Camarão salteado com alho e arroz",400,43,"200 g de camarão descascado|1 dente de alho|5 g de manteiga|50 g de arroz (cru)|Salsa, sal e pimenta","Cozer o arroz|Derreter a manteiga na frigideira e alourar o alho picado|Juntar o camarão 3–4 minutos até ficar rosado|Temperar com salsa e servir com o arroz"]],["Kebab de frango em pão pita (versão leve)","1 pão pita integral (60 g)|130 g de peito de frango em tiras|Cominhos, paprika, alho em pó e sal|Alface, tomate e cebola roxa|40 g de iogurte grego magro com alho e limão (molho)",["Kebab de frango em pão pita (versão leve)",360,40,"1 pão pita integral (60 g)|130 g de peito de frango em tiras|Cominhos, paprika, alho em pó e sal|Alface e tomate|40 g de iogurte grego magro com alho e limão (molho)","Temperar o frango com as especiarias|Saltear na frigideira bem quente 6–8 minutos|Aquecer o pão pita e abrir|Rechear com a salada, o frango e o molho"]],["Kebab de vaca em pão pita","2 pães pita (120 g)|180 g de bife de vaca (alcatra) em tiras finas|Cominhos, paprika, alho em pó, sal e pimenta|Alface, tomate e cebola|40 g de iogurte grego com alho e limão (molho)|30 g de queijo feta",["Kebab de vaca em pão pita",760,55,"2 pães pita (120 g)|180 g de bife de vaca (alcatra) em tiras finas|Cominhos, paprika, alho em pó, sal e pimenta|Alface e tomate|40 g de iogurte grego com alho e limão (molho)|30 g de queijo feta","Temperar a carne com as especiarias|Saltear em lume forte 3–4 minutos|Aquecer os pães pita|Rechear com a salada, a carne, o feta e o molho"]],["Salmão com arroz, manteiga de alho e brócolos","180 g de lombo de salmão|100 g de arroz (cru)|10 g de manteiga|1 dente de alho e sumo de limão|150 g de brócolos",["Salmão com arroz e manteiga de alho",780,42,"180 g de lombo de salmão|100 g de arroz (cru)|10 g de manteiga|1 dente de alho e sumo de limão","Cozer o arroz|Salmão na air fryer a 200 °C durante 10–12 minutos|Derreter a manteiga com o alho picado e o limão e regar o salmão"]],["Salada fria de frango, grão e legumes","130 g de peito de frango|80 g de grão-de-bico cozido|Alface, tomate e pepino|10 ml de azeite e sumo de limão|Sal e pimenta",["Salada fria de frango e grão",380,38,"130 g de peito de frango|80 g de grão-de-bico cozido|Alface, tomate e pepino|10 ml de azeite e sumo de limão|Sal e pimenta","Grelhar o frango 6–8 minutos e deixar arrefecer (pode ser feito de véspera)|Cortar o frango em tiras e o tomate e o pepino em cubos|Juntar tudo numa taça com o grão escorrido|Temperar com azeite, limão, sal e pimenta"]],["Frango teriyaki rápido com arroz e legumes","140 g de peito de frango|50 g de arroz (cru)|150 g de legumes salteados (pimento, cebola, curgete)|15 ml de molho de soja light|5 g de mel|Alho e gengibre ralado",["Frango teriyaki rápido com arroz",370,38,"140 g de peito de frango|50 g de arroz (cru)|15 ml de molho de soja light|5 g de mel|Alho e gengibre ralado","Cozer o arroz|Cortar o frango em cubos e alourar na frigideira 5 minutos|Misturar a soja, o mel, o alho e o gengibre e envolver tudo 1 minuto|Servir com o arroz"]],["Frango ao caril rápido com couve-flor","150 g de peito de frango|200 g de couve-flor|100 ml de leite de coco light|½ cebola|1 colher de chá de caril",["Frango ao caril rápido",245,35,"150 g de peito de frango|100 ml de leite de coco light|1 colher de chá de caril","Alourar o frango em cubos 5 minutos|Juntar o caril e o leite de coco e deixar 5 minutos em lume brando"]],["Bowl de frango teriyaki com arroz","180 g de peito de frango|100 g de arroz (cru)|150 g de legumes salteados|20 ml de molho de soja|10 g de mel|5 g de sementes de sésamo",["Bowl de frango teriyaki com arroz",630,49,"180 g de peito de frango|100 g de arroz (cru)|20 ml de molho de soja|10 g de mel|5 g de sementes de sésamo","Cozer o arroz|Alourar o frango em cubos 6 minutos|Envolver com a soja e o mel|Servir sobre o arroz com o sésamo"]],["Salada fria de atum, grão e ovo","1 lata de atum ao natural (80 g escorrido)|120 g de grão-de-bico cozido|2 ovos cozidos|Cebola roxa e tomate|10 ml de azeite, sal e salsa",["Salada fria de atum, grão e ovo",490,40,"1 lata de atum ao natural (80 g escorrido)|120 g de grão-de-bico cozido|2 ovos cozidos|Tomate|10 ml de azeite, sal e salsa","Cozer os ovos 10 minutos e arrefecer|Escorrer o atum e o grão|Cortar o tomate|Juntar tudo com os ovos às rodelas e temperar"]]];
+function seedFood(){if(!S.mode||!SEED[S.mode])return;if(!S.fseed||typeof S.fseed!='object')S.fseed={};let ch=false;
+ const put=pk=>{for(const k in pk)FM(k).push(...pk[k].map(([n,kcal,p,i,pr])=>({id:uid(),n,kcal,p,ing:i.split('|'),prep:pr.split('|').join('\n')})))};
+ if(!S.fseed[S.mode]){S.fseed[S.mode]=1;put(SEED[S.mode]);ch=true}
+ if(!S.fseed[S.mode+'_2']){S.fseed[S.mode+'_2']=1;put(SEED2[S.mode]);ch=true}
+ if(!S.fseed.veg1){S.fseed.veg1=1;Object.values(S.food||{}).forEach(pl=>Object.values(pl||{}).forEach(arr=>(Array.isArray(arr)?arr:[]).forEach(o=>{const f=VEGFIX.find(v=>v[0]==o.n&&v[1]==(o.ing||[]).join('|'));if(f){const[n,k,p,i,pr]=f[2];Object.assign(o,{n,kcal:k,p,ing:i.split('|'),prep:pr.split('|').join('\n')})}})));ch=true}
+ if(ch)save()}
 function vFood(){const c=S.mode=='cut',W=S.checks.filter(x=>x.w!=null).sort((a,b)=>a.d.localeCompare(b.d)),w=W.length?W[W.length-1].w:null;let tg,rng=null;
  if(w==null)tg=`<p class="mu sm" style="margin:0">Regista o teu peso no separador Avaliação para calcular as calorias e a proteína deste plano.</p>`;
  else{const est=Math.round(w*32/50)*50,mt=S.maint||est,pr=Math.round(w*(c?2:1.8));rng=c?[mt-500,mt-300]:[mt+250,mt+400];
@@ -837,7 +940,7 @@ const BACK=a=>`<button class="back" data-a="${a}" aria-label="Voltar atrás" tit
 function vMode(){if(!S.mode)return '';const c=S.mode=='cut',W=S.checks.filter(x=>x.w!=null).sort((a,b)=>a.d.localeCompare(b.d));let rt='';
  if(W.length>=2){const a=W[W.length-2],b=W[W.length-1],dd=ddiff(a.d,b.d);if(dd>0){const r=(b.w/a.w-1)*100/dd*7,lo=c?-1:.25,hi=c?-.5:.5,ok=r>=lo-.05&&r<=hi+.05;
   rt=`<br><span class="${ok?'ok':'wn'}">Ritmo atual: ${pc(r)}/semana · ${ok?'dentro da meta ✓':c?(r<lo?'a descer depressa demais':r>=0?'o peso não está a descer':'a descer devagar demais'):(r>hi?'a subir depressa demais':r<=0?'o peso não está a subir':'a subir devagar demais')}</span>`}}
- return `<div class="goal ${c?'cut':''}">${BACK('home')}<div class="gx"><b>${c?'Cut':'Bulk'}</b> · ${c?'perder gordura':'ganhar massa'}<br><span class="mu">${c?'Défice 300–500 kcal/dia · proteína ≈2 g/kg · meta −0,5 a −1%/semana':'Excedente 250–400 kcal/dia · proteína ≈1,6–2 g/kg · meta +0,25 a +0,5%/semana'}</span>${rt}</div></div>`}
+ return `<div class="goal ${c?'cut':''}"><div class="gx"><b>${c?'Cut':'Bulk'}</b> · ${c?'perder gordura':'ganhar massa'}<br><span class="mu">${c?'Défice 300–500 kcal/dia · proteína ≈2 g/kg · meta −0,5 a −1%/semana':'Excedente 250–400 kcal/dia · proteína ≈1,6–2 g/kg · meta +0,25 a +0,5%/semana'}</span>${rt}</div></div>`}
 
 function render(){
  const home=screen=='home';['topbar','tabbar','mode'].forEach(i=>$(i).style.display=home?'none':'');
@@ -847,14 +950,13 @@ function render(){
  $('ttl').textContent=tab=='a'?'Avaliação':tab=='f'?'Alimentação':'Treino';
  if(tab=='f'){seedFood();$('days').style.display='none';$('v').innerHTML=vFood();return}
  if(tab=='a'){$('days').style.display='none';$('v').innerHTML=vAval();drawChart();drawPF();return}
- $('days').style.display='none';
+ $('days').style.display='none';if(ensurePlans())save();
  const act=S.active&&S.active.date==today()?S.days.find(x=>x.id==S.active.id):null;
- if(!act){$('v').innerHTML=wpick&&S.days.length?vPick():vStart();return}
+ if(!act){const fp=pv&&S.plans.find(p=>p.id==pv);if(pv&&!fp)pv=null;$('v').innerHTML=gen?(gen.view=='res'&&gen.plan?vGenRes():vGenForm()):fp?vFolder(fp):vStart();if(mkPlan&&!fp&&!gen)setTimeout(()=>{const i=$('pn');if(i&&document.activeElement!==i)i.focus()},30);return}
  cur=act.id;const d=D();
  if(!d){$('v').innerHTML=`<div class="empty">Ainda não tens dias de treino.<br><br><button class="btn" data-a="addday">Criar primeiro dia</button></div>`;return}
  const tdAll=d.ex.flatMap(x=>L(x.id).filter(l=>l.d==today()));
- if(tsub=='h'){$('v').innerHTML=runBar(d)+tSeg()+vHist(d);return}
- $('v').innerHTML=runBar(d)+tSeg()+`<div class="head"><div class="row"><input class="tname grow" id="dn" value="${esc(d.n)}" aria-label="Nome do dia"><button class="ghost ${armed==d.id?'sure':''}" data-a="rmday">${armed==d.id?'Confirmar':'Apagar dia'}</button></div>
+ $('v').innerHTML=runBar(d)+`<div class="head"><div class="row"><input class="tname grow" id="dn" value="${esc(d.n)}" aria-label="Nome do dia"><button class="ghost ${armed==d.id?'sure':''}" data-a="rmday">${armed==d.id?'Confirmar':'Apagar dia'}</button></div>
  <div class="stats"><div class="stat"><b>${r1(vol(tdAll))} kg</b><span>carga total hoje</span></div><div class="stat"><b>${tdAll.length}</b><span>séries hoje</span></div><div class="stat"><b>${d.ex.length}</b><span>exercícios</span></div></div></div>`+
  (d.ex.length?d.ex.map(vEx).join(''):`<div class="empty">Este dia ainda não tem exercícios. Adiciona o primeiro em baixo.</div>`)+
  `<div class="newex"><h2>Adicionar exercício</h2><div class="ng"><input id="nn" placeholder="Nome (ex.: Agachamento)"><input id="ns" placeholder="4×10"><button class="btn" data-a="addex">Adicionar</button></div><div class="err" id="ne"></div>${vLib()}</div>`}
@@ -865,7 +967,8 @@ function rerender(){const y=scrollY;render();scrollTo(0,y)}
 document.addEventListener('mousedown',ev=>{if(ev.target.closest('button[data-a]'))ev.preventDefault()});
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;
  try{
- if(a!='rmday'&&a!='rmex'&&a!='rmchk'&&a!='rmopt')armed=null;
+ if(a!='rmday'&&a!='rmex'&&a!='rmchk'&&a!='rmopt'&&a!='gapply'&&a!='rmplan')armed=null;
+ if(a!='wend')justFin=null;
  if(a=='tab'){justChk=null;tab=t.dataset.t;render();scrollTo(0,0);return}
  else if(a=='mode'){S.mode=t.dataset.m;screen='app';save();render();scrollTo(0,0);return}
  else if(a=='home'){screen='home';render();scrollTo(0,0);return}
@@ -873,13 +976,29 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(
  else if(a=='bper'){bper=t.dataset.p}
  else if(a=='mus'){const m=t.dataset.m;selMus=selMus==m?null:m}
  else if(a=='rmfo'){const o=findOpt(id);if(o){const old=o.img&&o.img.id,k='m:'+nrm(o.n);delete o.img;save();if(old&&SH[k]==old&&assets)shSet({[k]:null})}}
- else if(a=='wpick'){wpick=true;render();scrollTo(0,0);return}
- else if(a=='wback'){wpick=false}
+ else if(a=='rmplan'){if(armed!='plan'){armed='plan'}else{if(!S.arch||typeof S.arch!='object')S.arch={};const del=PD(pv);del.forEach(d=>d.ex.forEach(x=>{const k=nrm(x.n);if(!S.arch[k]&&L(x.id).length)S.arch[k]=x.id}));if(S.active&&del.some(d=>d.id==S.active.id))S.active=null;S.days=S.days.filter(d=>d.p!=pv);S.plans=S.plans.filter(p=>p.id!=pv);pv=null;cur=null;armed=null;save();render();scrollTo(0,0);$('st').textContent='Plano eliminado';return}}
+ else if(a=='gen'){mkPlan=false;gen={view:'form',goal:S.mode=='cut'?'g':'m',days:4,time:60,lvl:'i',eq:'g',pri:[],avd:[],car:S.mode=='cut'?'s':'n',seed:1};wpick=false;render();scrollTo(0,0);return}
+ else if(a=='gback'){gen=null}
+ else if(a=='gopt'){const k=t.dataset.k,v=t.dataset.v;gen[k]=(k=='days'||k=='time')?+v:v}
+ else if(a=='gmul'){const k=t.dataset.k,v=t.dataset.v,l=gen[k];gen[k]=l.includes(v)?l.filter(x=>x!=v):[...l,v];if(!l.includes(v)){if(k=='avd'&&v.startsWith('a_'))gen.pri=gen.pri.filter(p=>p!=v.slice(2));if(k=='pri')gen.avd=gen.avd.filter(x=>x!='a_'+v)}}
+ else if(a=='gmake'){gen.plan=buildPlan(gen);gen.view='res';render();scrollTo(0,0);return}
+ else if(a=='gagain'){gen.seed++;gen.plan=buildPlan(gen)}
+ else if(a=='gedit'){gen.view='form';render();scrollTo(0,0);return}
+ else if(a=='gapply'){applyPlan();return}
+ else if(a=='wquick'){const lw=lastWorkout();pv=(lw&&lw.d.p)||(S.plans[0]&&S.plans[0].id)||null;render();scrollTo(0,0);return}
+ else if(a=='pstart'){const d=sugIn(PD(id));if(!d){pv=id;render();scrollTo(0,0);return}pv=id;S.active={id:d.id,date:today()};tsub='t';cur=d.id;editing=null;save();render();scrollTo(0,0);$('st').textContent='Bom treino! 💪';return}
+ else if(a=='pv'){pv=id;mkPlan=false;render();scrollTo(0,0);return}
+ else if(a=='pvback'){pv=null}
+ else if(a=='mkplan'){mkPlan=true}
+ else if(a=='mkno'){mkPlan=false}
+ else if(a=='mkok'){const n=($('pn').value||'').trim()||'O meu plano',p={id:uid(),n};if(!Array.isArray(S.plans))S.plans=[];S.plans.push(p);mkPlan=false;pv=p.id;save();render();scrollTo(0,0);$('st').textContent='Plano criado ✓';return}
+ else if(a=='wback'){pv=null}
  else if(a=='wgo'){S.active={id,date:today()};wpick=false;tsub='t';cur=id;editing=null;save();render();scrollTo(0,0);$('st').textContent='Bom treino! 💪';return}
- else if(a=='wnew'){const d={id:uid(),n:'Treino '+String.fromCharCode(65+S.days.length%26),ex:[]};S.days.push(d);cur=d.id;S.active={id:d.id,date:today()};wpick=false;tsub='t';save();render();setTimeout(()=>{const i=$('dn');if(i){i.focus();i.select()}},50);return}
- else if(a=='wswap'){S.active=null;wpick=true;save();render();scrollTo(0,0);return}
- else if(a=='wend'){const d=D();if(d){const td=d.ex.flatMap(x=>L(x.id).filter(l=>l.d==today()));if(!S.done||typeof S.done!='object')S.done={};d.ex.forEach(x=>{if(L(x.id).some(l=>l.d==today()))S.done[dkey(x.id)]=1});S.active=null;wpick=false;save();render();scrollTo(0,0);$('st').textContent=`Treino terminado ✓ ${td.length} série${td.length==1?'':'s'}${vol(td)?' · '+fk(vol(td))+' kg':''}`}return}
+ else if(a=='wnew'){if(!pv)return;const d={id:uid(),n:'Dia '+(PD(pv).length+1),ex:[],p:pv};S.days.push(d);cur=d.id;S.active={id:d.id,date:today()};wpick=false;tsub='t';save();render();setTimeout(()=>{const i=$('dn');if(i){i.focus();i.select()}},50);return}
+ else if(a=='wswap'){const d=D();pv=d?d.p:null;S.active=null;save();render();scrollTo(0,0);return}
+ else if(a=='wend'){const d=D();if(d){const td=d.ex.flatMap(x=>L(x.id).filter(l=>l.d==today()));if(!S.done||typeof S.done!='object')S.done={};d.ex.forEach(x=>{if(L(x.id).some(l=>l.d==today()))S.done[dkey(x.id)]=1});if(!S.fin||typeof S.fin!='object')S.fin={};S.fin[d.id]=today();justFin={n:d.n,sets:td.length,kg:vol(td)};pv=d.p||null;S.active=null;wpick=false;save();render();scrollTo(0,0);$('st').textContent=`Treino terminado ✓ ${td.length} série${td.length==1?'':'s'}${vol(td)?' · '+fk(vol(td))+' kg':''}`}return}
  else if(a=='tsub'){tsub=t.dataset.s;render();scrollTo(0,0);return}
+ else if(a=='exv'){exTab[id]=t.dataset.v}
  else if(a=='hall'){histAll[id]=!histAll[id]}
  else if(a=='fin'){if(!S.done||typeof S.done!='object')S.done={};S.done[dkey(id)]=1;const lim=addD(today(),-90);for(const k in S.done)if(k.split('|')[1]<lim)delete S.done[k];save();$('st').textContent='Exercício guardado ✓'}
  else if(a=='reopen'){if(S.done)delete S.done[dkey(id)];save()}
@@ -934,6 +1053,7 @@ document.addEventListener('change',async ev=>{if(ev.target.dataset.imp){const f=
  const dk=ev.target.dataset.dp;if(dk){const f=ev.target.files[0];if(!f)return;
   const keep={w:$('cw').value,d:$('cd').value};dbusy=dk;rerender();$('cw').value=keep.w;$('cd').value=keep.d;$('st').textContent='A carregar foto…';
   try{draft[dk]=await store(f);$('st').textContent='Foto pronta'}catch(err){$('st').textContent='Não consegui guardar a foto'}dbusy=null;rerender();$('cw').value=keep.w;$('cd').value=keep.d;return}
+ if(ev.target.id=='pname'){const p=S.plans.find(q=>q.id==pv),v=ev.target.value.trim();if(p&&v){p.n=v;save()}return}
  if(ev.target.id=='fm'){const v=num(ev.target.value);S.maint=v>0?Math.round(v):null;save();rerender();return}
  if(ev.target.id=='ca'){cA=ev.target.value;rerender();return}if(ev.target.id=='cb'){cB=ev.target.value;rerender();return}
  const pid=ev.target.dataset.ph;if(pid){const f=ev.target.files[0],x=D()?.ex.find(q=>q.id==pid);if(!f||!x)return;
@@ -943,7 +1063,7 @@ document.addEventListener('change',async ev=>{if(ev.target.dataset.imp){const f=
 document.addEventListener('keydown',ev=>{if(ev.key!='Enter')return;const id=ev.target.id||'';
  if(/^(r|k|t|km)-/.test(id))$('v').querySelector(`[data-a="log"][data-id="${id.slice(id.indexOf('-')+1)}"]`)?.click();
  else if(id=='nn'||id=='ns')$('v').querySelector('[data-a="addex"]')?.click();
- else if(id=='dn')ev.target.blur()});
+ else if(id=='dn'||id=='pname')ev.target.blur();else if(id=='pn')$('v').querySelector('[data-a="mkok"]')?.click()});
 document.addEventListener('input',ev=>{if(ev.target.id!='lq')return;libQ=ev.target.value;const l=$('ll'),c=$('lc');if(l)l.innerHTML=vLibList();if(c)c.style.display=libQ.trim()?'none':''});
 
 init();
@@ -956,7 +1076,7 @@ init();
 <div id="upd" role="status"><span><b>Nova versão disponível</b><br>Atualiza para veres as novidades. Os teus dados ficam guardados.</span><button id="updb">Atualizar</button></div>
 <script>
 // aviso de nova versão (só na cópia do GitHub)
-(()=>{const BUILD='20261208144246';let shown=false,last=0;
+(()=>{const BUILD='20261208173641';let shown=false,last=0;
  async function check(){const now=Date.now();if(shown||now-last<60000)return;last=now;
   try{const r=await fetch(location.pathname+'?v='+now,{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const BUILD='([0-9]+)'/);
    if(m&&m[1]!==BUILD&&m[1]>BUILD){shown=true;document.getElementById('upd').classList.add('on')}}catch(e){}}
