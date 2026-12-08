@@ -149,6 +149,20 @@ select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:
 .goal{display:flex;align-items:center;gap:10px;background:var(--pn);border:1px solid var(--ln);border-left:4px solid var(--ac);border-radius:12px;padding:8px 8px 8px 12px;margin-bottom:14px}
 .goal.cut{border-left-color:#6cb6ff}.goal .gx{flex:1;font-size:14px;line-height:1.4}.goal b{font-family:"Barlow Condensed",sans-serif;font-size:20px}
 .ok{color:#5fd38d}.wn{color:#f5c04a}
+.wstart{min-height:calc(100dvh - 210px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:16px 0}
+.wstart h2{font-size:30px;margin:0}
+.wbig{width:190px;height:190px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a5c,var(--ac) 60%,#c8400f);color:#140a05;border:0;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:30px;line-height:1.05;cursor:pointer;box-shadow:0 0 0 10px rgba(255,90,31,.12),0 0 0 22px rgba(255,90,31,.06);margin:14px 0}
+.wbig span{display:block;font-size:46px;margin-bottom:4px}
+.wpick{display:flex;flex-direction:column;gap:10px}
+.wpick h2{font-size:28px;margin:0 0 4px}
+.wd{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:14px;cursor:pointer;min-height:68px}
+.wd b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:24px;line-height:1.1}.wd small{color:var(--mu);font-size:14px}
+.wd .tag{font-size:12px;border:1px solid var(--ac);color:var(--ac2);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.wd.sug{border-color:var(--ac);background:linear-gradient(120deg,#2a160d,var(--pn) 70%)}
+.wd .go{color:var(--ac2);font-size:22px}
+.runbar{display:flex;align-items:center;gap:8px;background:var(--pn);border:1px solid var(--ac);border-radius:12px;padding:8px 8px 8px 12px;margin-bottom:12px}
+.runbar .rt{flex:1;font-size:13px;color:var(--mu);line-height:1.2}.runbar .rt b{display:block;color:var(--ink);font-family:"Barlow Condensed",sans-serif;font-size:21px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5fd38d;margin-right:6px;animation:pul 1.6s infinite}@keyframes pul{50%{opacity:.3}}
 .lastw{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:14px}
 .lastw .lh{color:var(--mu);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
 .lastw .lr{display:flex;justify-content:space-between;gap:8px;padding:2px 0;color:var(--mu)}.lastw .lr b{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -196,7 +210,7 @@ const fd=d=>d.slice(8)+'/'+d.slice(5,7);
 const num=s=>{const n=parseFloat(String(s).replace(',','.'));return isNaN(n)?null:n};
 const r1=n=>+(+n).toFixed(1),fk=n=>r1(n).toLocaleString('pt-PT');
 const E=(n,s)=>({id:uid(),n,s});
-const def=()=>({v:1,days:[{id:uid(),n:'Treino A',ex:[E('Supino reto','4×10'),E('Remada curvada','4×10')]}],logs:{},checks:[],mode:null,food:{},maint:null,fseed:{},done:{}});
+const def=()=>({v:1,days:[{id:uid(),n:'Treino A',ex:[E('Supino reto','4×10'),E('Remada curvada','4×10')]}],logs:{},checks:[],mode:null,food:{},maint:null,fseed:{},done:{},active:null});
 let screen='home',S=def(),cur=null,doc=null,assets=null,tm,editing=null,armed=null,busy=null,tab='t',draft={},dbusy=null,cA='',cB='',ro=null,ro2=null,dper='l';
 const POSES=[['f','Frente'],['c','Costas'],['l','Lado']];
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
@@ -288,6 +302,20 @@ function phR(x,n){const s=lastSess(x.id),l=s&&s.ls[n];return l?`Reps (últ. ${l.
 function kgDef(x,n,prev){if(n>0&&prev&&prev.kg!=null)return r1(prev.kg);const s=lastSess(x.id),l=s&&s.ls[0];return l&&l.kg!=null?r1(l.kg):prev&&prev.kg!=null?r1(prev.kg):''}
 const finB=id=>`<button class="ghost fin" data-a="fin" data-id="${id}">✓ Terminar e guardar exercício</button>`;
 function doneBox(x){const n=L(x.id).filter(l=>l.d==today()).length;return `<div class="donebox"><span>✓ Concluído hoje · ${n} ${cKind(x.n)?'registo':'série'}${n==1?'':'s'}</span><button class="ghost" data-a="reopen" data-id="${x.id}">Reabrir</button></div>`}
+// Iniciar treino: página inicial do Treino e escolha do treino
+let wpick=false;
+function dayLast(d){let m=null;d.ex.forEach(x=>L(x.id).forEach(l=>{if(!m||l.d>m)m=l.d}));return m}
+function lastWorkout(){let b=null;S.days.forEach((d,i)=>{const m=dayLast(d);if(m&&(!b||m>b.date))b={d,i,date:m}});return b}
+function vStart(){if(!S.days.length)return `<div class="wstart"><h2>Bem-vindo ao treino</h2><p class="mu" style="margin:0">Ainda não tens treinos criados.</p><button class="btn" data-a="wnew">+ Criar o primeiro treino</button></div>`;
+ const lw=lastWorkout(),nx=lw?S.days[(lw.i+1)%S.days.length]:S.days[0];
+ return `<div class="wstart"><h2>Pronto para treinar?</h2>${lw?`<p class="mu" style="margin:0">Último treino: <b style="color:var(--ink)">${esc(lw.d.n)}</b> · ${fdw(lw.date)}</p>`:''}
+ <button class="wbig" data-a="wpick"><span>▶</span>Iniciar treino</button>
+ <p class="mu sm" style="margin:0">Sugerido hoje: <b style="color:var(--ac2)">${esc(nx.n)}</b></p></div>`}
+function vPick(){const lw=lastWorkout(),nx=lw?S.days[(lw.i+1)%S.days.length]:S.days[0];
+ return `<div class="wpick"><div class="row"><h2 class="grow">Escolhe o treino</h2><button class="ghost" data-a="wback">Voltar</button></div>`+
+ S.days.map(d=>{const m=dayLast(d),n=d.ex.length,sg=nx&&d.id==nx.id;return `<button class="wd ${sg?'sug':''}" data-a="wgo" data-id="${d.id}"><span class="grow"><b>${esc(d.n)}</b><small>${n} exercício${n==1?'':'s'}${m?' · última vez '+fdw(m):' · ainda não feito'}</small></span>${sg?'<span class="tag">Sugerido</span>':''}<span class="go">→</span></button>`}).join('')+
+ `<button class="ghost" style="width:100%" data-a="wnew">+ Criar novo treino</button></div>`}
+const runBar=d=>`<div class="runbar"><div class="rt"><span class="dot"></span>Em treino<b>${esc(d.n)}</b></div><button class="ghost" data-a="wswap">Trocar</button><button class="btn" data-a="wend">Terminar</button></div>`;
 const tSeg=()=>`<div class="seg" style="margin-bottom:12px"><button data-a="tsub" data-s="t" class="${tsub!='h'?'on':''}">Treino de hoje</button><button data-a="tsub" data-s="h" class="${tsub=='h'?'on':''}">Histórico</button></div>`;
 function vHist(d){if(!d.ex.length)return '<div class="empty">Este dia ainda não tem exercícios.</div>';
  return `<p class="mu sm" style="margin:0 0 10px">Todos os treinos registados em <b>${esc(d.n)}</b>, do mais recente para o mais antigo.</p>`+d.ex.map(x=>{const ck=cKind(x.n),all=L(x.id),ds=[...new Set(all.map(l=>l.d))].sort().reverse(),sh=histAll[x.id]?ds:ds.slice(0,5);
@@ -816,12 +844,14 @@ function render(){
  $('ttl').textContent=tab=='a'?'Avaliação':tab=='f'?'Alimentação':'Treino';
  if(tab=='f'){seedFood();$('days').style.display='none';$('v').innerHTML=vFood();return}
  if(tab=='a'){$('days').style.display='none';$('v').innerHTML=vAval();drawChart();drawPF();return}
- $('days').style.display='';
- vDays();const d=D();
+ $('days').style.display='none';
+ const act=S.active&&S.active.date==today()?S.days.find(x=>x.id==S.active.id):null;
+ if(!act){$('v').innerHTML=wpick&&S.days.length?vPick():vStart();return}
+ cur=act.id;const d=D();
  if(!d){$('v').innerHTML=`<div class="empty">Ainda não tens dias de treino.<br><br><button class="btn" data-a="addday">Criar primeiro dia</button></div>`;return}
  const tdAll=d.ex.flatMap(x=>L(x.id).filter(l=>l.d==today()));
- if(tsub=='h'){$('v').innerHTML=tSeg()+vHist(d);return}
- $('v').innerHTML=tSeg()+`<div class="head"><div class="row"><input class="tname grow" id="dn" value="${esc(d.n)}" aria-label="Nome do dia"><button class="ghost ${armed==d.id?'sure':''}" data-a="rmday">${armed==d.id?'Confirmar':'Apagar dia'}</button></div>
+ if(tsub=='h'){$('v').innerHTML=runBar(d)+tSeg()+vHist(d);return}
+ $('v').innerHTML=runBar(d)+tSeg()+`<div class="head"><div class="row"><input class="tname grow" id="dn" value="${esc(d.n)}" aria-label="Nome do dia"><button class="ghost ${armed==d.id?'sure':''}" data-a="rmday">${armed==d.id?'Confirmar':'Apagar dia'}</button></div>
  <div class="stats"><div class="stat"><b>${r1(vol(tdAll))} kg</b><span>carga total hoje</span></div><div class="stat"><b>${tdAll.length}</b><span>séries hoje</span></div><div class="stat"><b>${d.ex.length}</b><span>exercícios</span></div></div></div>`+
  (d.ex.length?d.ex.map(vEx).join(''):`<div class="empty">Este dia ainda não tem exercícios. Adiciona o primeiro em baixo.</div>`)+
  `<div class="newex"><h2>Adicionar exercício</h2><div class="ng"><input id="nn" placeholder="Nome (ex.: Agachamento)"><input id="ns" placeholder="4×10"><button class="btn" data-a="addex">Adicionar</button></div><div class="err" id="ne"></div>${vLib()}</div>`}
@@ -840,6 +870,12 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(
  else if(a=='bper'){bper=t.dataset.p}
  else if(a=='mus'){const m=t.dataset.m;selMus=selMus==m?null:m}
  else if(a=='rmfo'){const o=findOpt(id);if(o){const old=o.img&&o.img.id,k='m:'+nrm(o.n);delete o.img;save();if(old&&SH[k]==old&&assets)shSet({[k]:null})}}
+ else if(a=='wpick'){wpick=true;render();scrollTo(0,0);return}
+ else if(a=='wback'){wpick=false}
+ else if(a=='wgo'){S.active={id,date:today()};wpick=false;tsub='t';cur=id;editing=null;save();render();scrollTo(0,0);$('st').textContent='Bom treino! 💪';return}
+ else if(a=='wnew'){const d={id:uid(),n:'Treino '+String.fromCharCode(65+S.days.length%26),ex:[]};S.days.push(d);cur=d.id;S.active={id:d.id,date:today()};wpick=false;tsub='t';save();render();setTimeout(()=>{const i=$('dn');if(i){i.focus();i.select()}},50);return}
+ else if(a=='wswap'){S.active=null;wpick=true;save();render();scrollTo(0,0);return}
+ else if(a=='wend'){const d=D();if(d){const td=d.ex.flatMap(x=>L(x.id).filter(l=>l.d==today()));if(!S.done||typeof S.done!='object')S.done={};d.ex.forEach(x=>{if(L(x.id).some(l=>l.d==today()))S.done[dkey(x.id)]=1});S.active=null;wpick=false;save();render();scrollTo(0,0);$('st').textContent=`Treino terminado ✓ ${td.length} série${td.length==1?'':'s'}${vol(td)?' · '+fk(vol(td))+' kg':''}`}return}
  else if(a=='tsub'){tsub=t.dataset.s;render();scrollTo(0,0);return}
  else if(a=='hall'){histAll[id]=!histAll[id]}
  else if(a=='fin'){if(!S.done||typeof S.done!='object')S.done={};S.done[dkey(id)]=1;const lim=addD(today(),-90);for(const k in S.done)if(k.split('|')[1]<lim)delete S.done[k];save();$('st').textContent='Exercício guardado ✓'}
