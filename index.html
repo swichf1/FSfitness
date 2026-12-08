@@ -150,6 +150,11 @@ select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:
 .goal.cut{border-left-color:#6cb6ff}.goal .gx{flex:1;font-size:14px;line-height:1.4}.goal b{font-family:"Barlow Condensed",sans-serif;font-size:20px}
 .ok{color:#5fd38d}.wn{color:#f5c04a}
 .fic{font-size:26px;line-height:1}
+.fbtn{background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+.er{border-top:1px solid var(--ln);padding:8px 0}.er:first-child{border-top:0}.er b{display:block;font-size:15px;margin-bottom:4px}
+.eset{min-height:36px;padding:4px 10px;font-size:15px;max-width:140px}
+.ebt{min-height:36px;padding:0 10px;font-size:13px;color:var(--ac2);border-color:var(--ac)}
+.swl{display:flex;flex-direction:column;gap:4px;margin-top:4px}
 .top{align-items:center}.top h1{flex:1}
 .homeb{flex:none;width:42px;height:42px;border-radius:12px;border:1px solid var(--ac);background:rgba(255,90,31,.12);color:var(--ac);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.homeb:hover,.homeb:active{background:var(--ac);color:#140a05}.homeb svg{width:22px;height:22px}
 .wd.donec{border-color:#2f6b47;background:linear-gradient(120deg,#12301f,var(--pn) 70%)}
@@ -337,11 +342,23 @@ function vStart(){const mk=mkPlan?vMkPlan():`<button class="ghost" style="width:
  return `<div class="wstart" style="min-height:0;padding-top:4px"><h2>Pronto para treinar?</h2>${lw?`<p class="mu" style="margin:0">Último treino: <b style="color:var(--ink)">${esc(lw.d.n)}</b> · ${fdw(lw.date)}</p>`:''}</div>
  <div class="wpick"><p class="gq" style="margin:4px 0 0">Os teus planos</p>${S.plans.map(p=>{const ds=PD(p.id),m=lastIn(ds),nx=sugIn(ds);return `<div class="wd fold"><div class="fopen"><span class="fic">📁</span><span class="grow"><b>${esc(p.n)}</b><small>${ds.length} dia${ds.length==1?'':'s'} de treino${m?' · último '+fdw(m.date):''}</small>${nx?`<small>Próximo: <span style="color:var(--ac2)">${esc(nx.n)}</span></small>`:''}</span></div><button class="btn pst" data-a="pv" data-id="${p.id}">▶ Iniciar</button></div>`}).join('')}
  <div style="display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:4px">${gb}${mk}</div></div>`}
+// Editar um dia do plano (trocar, tirar e juntar exercícios) sem começar o treino
+let editDay=null,swapOpen=null;
+function grpOf(n){let k=nrm(String(n||'').trim());if(ALI[k])k=nrm(ALI[k]);return LIB.findIndex(([,a])=>a.some(x=>nrm(x)==k))}
+function vEditDay(d){const have=new Set(d.ex.map(x=>nrm(x.n)));
+ const rows=d.ex.map(x=>{const a=animFor(x.n),gi=grpOf(x.n),alts=gi<0?[]:LIB[gi][1].filter(n=>!have.has(nrm(n)));
+  return `<div class="er"><div class="row">${a?`<span class="th">${a}</span>`:''}<div class="grow"><b>${esc(x.n)}</b><input class="eset" data-es="${x.id}" value="${esc(x.s)}" aria-label="Séries e repetições de ${esc(x.n)}"></div><button class="ghost ebt" data-a="swap" data-id="${x.id}">🔄 Trocar</button><button class="ic ${armed==x.id?'sure':''}" data-a="erm" data-id="${x.id}" aria-label="Tirar exercício" title="Tirar">${armed==x.id?'✓?':'✕'}</button></div>${armed==x.id?'<p class="sm" style="color:var(--bad);margin:4px 0 0">Toca outra vez no ✓? para tirar este exercício.</p>':''}
+  ${swapOpen==x.id?`<div class="swl"><p class="mu sm" style="margin:6px 0 4px">${gi<0?'Não sei o grupo deste exercício. Escolhe um da biblioteca em baixo.':'Trocar por outro exercício de '+LIB[gi][0]+':'}</p>${alts.map(n=>{const t=animFor(n);return `<button class="li" data-a="swapto" data-id="${x.id}" data-n="${esc(n)}">${t?`<span class="th">${t}</span>`:''}<span class="nm">${esc(n)}</span><b>⇄</b></button>`}).join('')}</div>`:''}</div>`}).join('');
+ return `<div class="row" style="margin-bottom:10px">${BACK('edok')}<input class="tname grow" id="dn" value="${esc(d.n)}" aria-label="Nome do dia"></div>
+ <p class="mu sm" style="margin:0 0 10px">Muda as séries, troca ou tira exercícios e junta outros. As alterações ficam guardadas logo.</p>
+ <div class="card" style="padding:8px 12px">${rows||'<p class="mu sm">Este dia ainda não tem exercícios.</p>'}</div>
+ <div class="newex" style="margin-top:0"><h2>Adicionar exercício</h2><div class="ng"><input id="nn" placeholder="Nome (ex.: Agachamento)"><input id="ns" placeholder="4×10"><button class="btn" data-a="addex">Adicionar</button></div><div class="err" id="ne"></div>${vLib()}</div>
+ <button class="btn gbig" style="margin-top:14px" data-a="edok">✓ Concluído</button>`}
 function vFolder(p){const ds=PD(p.id),nx=sugIn(ds),on=armed=='plan';
  return `<div class="wpick"><div class="row">${BACK('pvback')}<input class="tname grow" id="pname" value="${esc(p.n)}" aria-label="Nome do plano"></div>
  ${justFin?`<div class="next" style="border-color:#2f6b47;background:linear-gradient(120deg,#12301f,var(--pn) 70%);margin:0"><div><span class="ckb" style="width:40px;height:40px;font-size:20px">✓</span></div><div><div style="font-weight:600">Treino concluído!</div><div class="sm">${esc(justFin.n)} · ${justFin.sets} série${justFin.sets==1?'':'s'}${justFin.kg?' · '+fk(justFin.kg)+' kg':''}</div></div></div>`:''}
  <p class="mu sm" style="margin:0">${ds.length?'Escolhe o dia de treino para começar.':'Este plano ainda não tem dias. Adiciona o primeiro.'}</p>`+
- ds.map(d=>{const m=dayLast(d),n=d.ex.length,f=S.fin&&S.fin[d.id],ft=f==today(),sg=!ft&&nx&&d.id==nx.id&&ds.length>1;return `<button class="wd ${ft?'donec':sg?'sug':''}" data-a="wgo" data-id="${d.id}"><span class="grow"><b>${esc(d.n)}</b><small>${n} exercício${n==1?'':'s'}${ft?' · <span class="ok">✓ Concluído hoje</span>':f?` · <span class="ok">✓</span> concluído ${fdw(f)}`:m?' · última vez '+fdw(m):' · ainda não feito'}</small></span>${sg?'<span class="tag">Sugerido</span>':''}${ft?'<span class="ckb">✓</span>':'<span class="go">→</span>'}</button>`}).join('')+
+ ds.map(d=>{const m=dayLast(d),n=d.ex.length,f=S.fin&&S.fin[d.id],ft=f==today(),sg=!ft&&nx&&d.id==nx.id&&ds.length>1;return `<div class="wd ${ft?'donec':sg?'sug':''}" style="padding:6px 8px 6px 4px"><button class="fopen fbtn" data-a="wgo" data-id="${d.id}"><span class="grow"><b>${esc(d.n)}</b><small>${n} exercício${n==1?'':'s'}${ft?' · <span class="ok">✓ Concluído hoje</span>':f?` · <span class="ok">✓</span> concluído ${fdw(f)}`:m?' · última vez '+fdw(m):' · ainda não feito'}</small></span>${sg?'<span class="tag">Sugerido</span>':''}${ft?'<span class="ckb">✓</span>':'<span class="go">→</span>'}</button><button class="ic" data-a="edday" data-id="${d.id}" aria-label="Editar dia" title="Editar exercícios">✎</button></div>`}).join('')+
  `<button class="ghost" style="width:100%" data-a="wnew">+ Adicionar dia</button>
  <button class="ghost danger ${on?'sure':''}" style="width:100%" data-a="rmplan">${on?'Confirmar: eliminar este plano':'🗑 Eliminar plano'}</button>${on?'<p class="mu sm" style="margin:0">Os dias e exercícios deste plano são apagados. As cargas registadas ficam guardadas: se voltares a criar um exercício com o mesmo nome, o histórico volta a aparecer.</p>':''}</div>`}
 const runBar=d=>`<div class="runbar"><div class="rt"><span class="dot"></span>Em treino<b>${esc(d.n)}</b></div><button class="ghost" data-a="wswap">Trocar</button><button class="btn" data-a="wend">Terminar</button></div>`;
@@ -952,7 +969,7 @@ function render(){
  if(tab=='a'){$('days').style.display='none';$('v').innerHTML=vAval();drawChart();drawPF();return}
  $('days').style.display='none';if(ensurePlans())save();
  const act=S.active&&S.active.date==today()?S.days.find(x=>x.id==S.active.id):null;
- if(!act){const fp=pv&&S.plans.find(p=>p.id==pv);if(pv&&!fp)pv=null;$('v').innerHTML=gen?(gen.view=='res'&&gen.plan?vGenRes():vGenForm()):fp?vFolder(fp):vStart();if(mkPlan&&!fp&&!gen)setTimeout(()=>{const i=$('pn');if(i&&document.activeElement!==i)i.focus()},30);return}
+ if(!act){const fp=pv&&S.plans.find(p=>p.id==pv);if(pv&&!fp)pv=null;const ed=editDay&&S.days.find(x=>x.id==editDay);if(editDay&&!ed)editDay=null;if(ed)cur=ed.id;$('v').innerHTML=gen?(gen.view=='res'&&gen.plan?vGenRes():vGenForm()):ed?vEditDay(ed):fp?vFolder(fp):vStart();if(mkPlan&&!fp&&!gen)setTimeout(()=>{const i=$('pn');if(i&&document.activeElement!==i)i.focus()},30);return}
  cur=act.id;const d=D();
  if(!d){$('v').innerHTML=`<div class="empty">Ainda não tens dias de treino.<br><br><button class="btn" data-a="addday">Criar primeiro dia</button></div>`;return}
  const tdAll=d.ex.flatMap(x=>L(x.id).filter(l=>l.d==today()));
@@ -967,7 +984,7 @@ function rerender(){const y=scrollY;render();scrollTo(0,y)}
 document.addEventListener('mousedown',ev=>{if(ev.target.closest('button[data-a]'))ev.preventDefault()});
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;
  try{
- if(a!='rmday'&&a!='rmex'&&a!='rmchk'&&a!='rmopt'&&a!='gapply'&&a!='rmplan')armed=null;
+ if(a!='rmday'&&a!='rmex'&&a!='rmchk'&&a!='rmopt'&&a!='gapply'&&a!='rmplan'&&a!='erm')armed=null;
  if(a!='wend')justFin=null;
  if(a=='tab'){justChk=null;tab=t.dataset.t;render();scrollTo(0,0);return}
  else if(a=='mode'){S.mode=t.dataset.m;screen='app';save();render();scrollTo(0,0);return}
@@ -987,6 +1004,11 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(
  else if(a=='gapply'){applyPlan();return}
  else if(a=='wquick'){const lw=lastWorkout();pv=(lw&&lw.d.p)||(S.plans[0]&&S.plans[0].id)||null;render();scrollTo(0,0);return}
  else if(a=='pstart'){const d=sugIn(PD(id));if(!d){pv=id;render();scrollTo(0,0);return}pv=id;S.active={id:d.id,date:today()};tsub='t';cur=d.id;editing=null;save();render();scrollTo(0,0);$('st').textContent='Bom treino! 💪';return}
+ else if(a=='edday'){editDay=id;cur=id;swapOpen=null;libOpen=false;libQ='';render();scrollTo(0,0);return}
+ else if(a=='edok'){editDay=null;swapOpen=null;libOpen=false;render();scrollTo(0,0);return}
+ else if(a=='swap'){swapOpen=swapOpen==id?null:id}
+ else if(a=='swapto'){const d=D(),i=d?d.ex.findIndex(q=>q.id==id):-1;if(i>=0){const o=d.ex[i],nn=t.dataset.n;if(!S.arch||typeof S.arch!='object')S.arch={};if(L(o.id).length&&!S.arch[nrm(o.n)])S.arch[nrm(o.n)]=o.id;d.ex[i]={id:exId(nn),n:nn,s:o.s};swapOpen=null;save();$('st').textContent='Trocado por '+nn}}
+ else if(a=='erm'){if(armed!=id){armed=id}else{const d=D();if(d){const o=d.ex.find(q=>q.id==id);if(o){if(!S.arch||typeof S.arch!='object')S.arch={};if(L(o.id).length&&!S.arch[nrm(o.n)])S.arch[nrm(o.n)]=o.id;d.ex=d.ex.filter(q=>q.id!=id)}armed=null;save()}}}
  else if(a=='pv'){pv=id;mkPlan=false;render();scrollTo(0,0);return}
  else if(a=='pvback'){pv=null}
  else if(a=='mkplan'){mkPlan=true}
@@ -1053,6 +1075,7 @@ document.addEventListener('change',async ev=>{if(ev.target.dataset.imp){const f=
  const dk=ev.target.dataset.dp;if(dk){const f=ev.target.files[0];if(!f)return;
   const keep={w:$('cw').value,d:$('cd').value};dbusy=dk;rerender();$('cw').value=keep.w;$('cd').value=keep.d;$('st').textContent='A carregar foto…';
   try{draft[dk]=await store(f);$('st').textContent='Foto pronta'}catch(err){$('st').textContent='Não consegui guardar a foto'}dbusy=null;rerender();$('cw').value=keep.w;$('cd').value=keep.d;return}
+ if(ev.target.dataset.es){const d=D(),x=d&&d.ex.find(q=>q.id==ev.target.dataset.es),v=ev.target.value.trim();if(x&&v){x.s=v;save()}return}
  if(ev.target.id=='pname'){const p=S.plans.find(q=>q.id==pv),v=ev.target.value.trim();if(p&&v){p.n=v;save()}return}
  if(ev.target.id=='fm'){const v=num(ev.target.value);S.maint=v>0?Math.round(v):null;save();rerender();return}
  if(ev.target.id=='ca'){cA=ev.target.value;rerender();return}if(ev.target.id=='cb'){cB=ev.target.value;rerender();return}
@@ -1076,7 +1099,7 @@ init();
 <div id="upd" role="status"><span><b>Nova versão disponível</b><br>Atualiza para veres as novidades. Os teus dados ficam guardados.</span><button id="updb">Atualizar</button></div>
 <script>
 // aviso de nova versão (só na cópia do GitHub)
-(()=>{const BUILD='20261208173641';let shown=false,last=0;
+(()=>{const BUILD='20261208174557';let shown=false,last=0;
  async function check(){const now=Date.now();if(shown||now-last<60000)return;last=now;
   try{const r=await fetch(location.pathname+'?v='+now,{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const BUILD='([0-9]+)'/);
    if(m&&m[1]!==BUILD&&m[1]>BUILD){shown=true;document.getElementById('upd').classList.add('on')}}catch(e){}}
