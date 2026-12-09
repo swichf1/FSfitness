@@ -1,15 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0c0d0f">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="FSfitness">
-<meta name="application-name" content="FSfitness">
 <title>FSfitness</title>
 <meta name="claude:search" content="App pessoal de ginásio em tema escuro para registar dias de treino, exercícios, séries, reps e cargas, com fotos. Separador de avaliação quinzenal com peso, três fotos do corpo, gráfico de peso e um cruzamento peso × cargas que diz se a evolução vai no bom caminho. Parecido com um caderno de treino ou tracker de progresso.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -229,6 +220,16 @@ textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .oth{width:56px;height:40px;flex:none;border-radius:8px;overflow:hidden;background:var(--bg)}.oth svg,.oth img{width:100%;height:100%;object-fit:cover;display:block}
 .od .ph{margin-top:0}
 .of{background:var(--pn2);border-radius:12px;padding:12px}.of .row{margin-top:10px}
+.ph.pic{aspect-ratio:4/3;max-height:320px}
+.ph.pic .bgb{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(18px) brightness(.45)}
+.ph.pic img{position:relative;object-fit:contain;cursor:zoom-in}
+.ph.pic .pa{z-index:2}
+.ph.pic .zh{position:absolute;left:8px;bottom:8px;z-index:2;background:rgba(12,13,15,.78);border:1px solid var(--ln);border-radius:10px;min-height:40px;padding:0 10px;display:flex;align-items:center;font-size:13px;color:var(--ink);pointer-events:none}
+.lb{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 56px) 8px calc(env(safe-area-inset-bottom,0px) + 16px);cursor:zoom-out}
+.lb[hidden]{display:none}
+.lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.lb p{margin:10px 0 0;font-family:"Barlow Condensed",sans-serif;font-size:22px;text-align:center}
+.lbc{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--ln);background:rgba(22,24,27,.9);color:var(--ink);font-size:20px;cursor:pointer}
 </style>
 <div id="v"></div>
 </main>
@@ -252,7 +253,7 @@ const ddiff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const src=im=>im.id?'/_blob/'+im.id:(String(im.url||'').startsWith('data:image/')?im.url:'');
 async function shrink(f,max){const b=await createImageBitmap(f),k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return new Promise((ok,no)=>c.toBlob(x=>x?ok(x):no(new Error('imagem')),'image/jpeg',.82))}
-async function store(f){if(assets){const r=await assets.upload(await shrink(f,1200));return{id:r.id}}const bl=await shrink(f,480);return{url:await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(bl)})}}
+async function store(f){if(assets){const r=await assets.upload(await shrink(f,1600));return{id:r.id}}const bl=await shrink(f,480);return{url:await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(bl)})}}
 
 // gravação em fila: nunca há duas gravações ao mesmo tempo, e uma falha volta a tentar sozinha
 let writing=false,dirty=false,failN=0;
@@ -306,7 +307,7 @@ const D=()=>S.days.find(d=>d.id==cur);
 const L=id=>S.logs[id]||[];
 const vol=a=>a.reduce((s,l)=>s+(l.kg||0)*(l.r||0),0);
 // Cardio: máquinas = tempo + distância; corda = só tempo; burpees = só repetições
-function cKind(n){if(musOf(n)!='cardio')return null;const k=nrm(String(n||''));return /burpee/.test(k)?'reps':/corda/.test(k)?'time':'td'}
+function cKind(n){if(musOf(n)!='cardio')return null;const k=nrm(String(n||''));return /burpee/.test(k)?'reps':/corda|jumping|skipping/.test(k)?'time':'td'}
 const fPace=m=>{const s=Math.round(m*60);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function cLine(l,ck){if(ck=='reps')return l.r!=null?l.r+' reps':'';if(l.t==null)return l.r!=null?`${l.r} reps × ${r1(l.kg||0)} kg`:'';return fk(l.t)+' min'+(ck=='td'&&l.km!=null?' · '+fk(l.km)+' km':'')}
 function cSum(a,ck){if(ck=='reps')return a.reduce((s,l)=>s+(l.r||0),0)+' reps';const t=a.reduce((s,l)=>s+(l.t||0),0),km=a.reduce((s,l)=>s+(l.km||0),0);return fk(t)+' min'+(ck=='td'&&km?' · '+fk(km)+' km':'')}
@@ -377,18 +378,18 @@ let gen=null;
 const GML={peito:'Peito',costas:'Costas',ombros:'Ombros',rear:'Ombros',biceps:'Bíceps',triceps:'Tríceps',quads:'Quadríceps',hams:'Posteriores',glutes:'Glúteos',calves:'Gémeos',abs:'Abdominais',cardio:'Cardio'};
 // [nome, material (g ginásio, b barra, d halteres, c sem material), tipo (c composto, i isolado), articulações (s ombro, k joelho, l lombar)]
 const GP={
- peito:[['Supino reto com barra','b','c','s'],['Supino reto com halteres','d','c','s'],['Supino inclinado com halteres','d','c','s'],['Supino inclinado com barra','b','c','s'],['Supino reto na máquina','g','c',''],['Supino inclinado na máquina','g','c',''],['Flexões','c','c','s'],['Peck deck (voador)','g','i',''],['Crossover na polia média','g','i',''],['Aberturas com halteres','d','i','s']],
- costas:[['Puxada à frente pegada larga','g','c',''],['Remada sentada na polia','g','c',''],['Remada unilateral com halter','d','c',''],['Puxada à frente pegada neutra','g','c',''],['Remada curvada com barra','b','c','l'],['Remada na máquina','g','c',''],['Elevações pegada larga','gc','c','s'],['Remada em T','b','c','l'],['Pullover na polia','g','i',''],['Pullover com halter','d','i','s']],
- ombros:[['Press militar com halteres','d','c','s'],['Press de ombros na máquina','g','c','s'],['Press militar com barra','b','c','sl'],['Arnold press','d','c','s'],['Elevações laterais com halteres','d','i','s'],['Elevações laterais na polia','g','i','s'],['Elevações laterais na máquina','g','i','s']],
+ peito:[['Supino reto com barra','b','c','s'],['Supino reto com halteres','d','c','s'],['Supino inclinado com halteres','d','c','s'],['Supino inclinado com barra','b','c','s'],['Supino reto na máquina','g','c',''],['Supino inclinado na máquina','g','c',''],['Flexões','c','c','s'],['Peck deck (voador)','g','i',''],['Crossover na polia média','g','i',''],['Aberturas com halteres','d','i','s'],['Flexões inclinadas','c','c','s'],['Flexões declinadas','c','c','s']],
+ costas:[['Puxada à frente pegada larga','g','c',''],['Remada sentada na polia','g','c',''],['Remada unilateral com halter','d','c',''],['Puxada à frente pegada neutra','g','c',''],['Remada curvada com barra','b','c','l'],['Remada na máquina','g','c',''],['Elevações pegada larga','gc','c','s'],['Remada em T','b','c','l'],['Pullover na polia','g','i',''],['Pullover com halter','d','i','s'],['Puxada à frente pegada supinada','g','c',''],['Remada na máquina pegada neutra','g','c',''],['Puxada unilateral na polia','g','c',''],['Remada sentada pegada neutra (triângulo)','g','c',''],['Remada invertida (na mesa)','c','c',''],['Superman','c','i','l']],
+ ombros:[['Press militar com halteres','d','c','s'],['Press de ombros na máquina','g','c','s'],['Press militar com barra','b','c','sl'],['Arnold press','d','c','s'],['Elevações laterais com halteres','d','i','s'],['Elevações laterais na polia','g','i','s'],['Elevações laterais na máquina','g','i','s'],['Pike push-ups (flexões em V)','c','c','s']],
  rear:[['Face pull','g','i',''],['Voador invertido','gd','i','']],
  biceps:[['Curl com barra W','b','i',''],['Curl com halteres alternado','d','i',''],['Curl martelo','d','i',''],['Curl na polia','g','i',''],['Curl Scott','g','i','']],
- triceps:[['Extensão na polia com corda','g','i',''],['Extensão na polia com barra','g','i',''],['Testa (skull crusher)','b','i','s'],['Extensão acima da cabeça com halter','d','i','s'],['Kickback de tríceps','d','i',''],['Dips em banco','c','i','s']],
- quads:[['Agachamento com barra','b','c','kl'],['Leg press','g','c','k'],['Agachamento goblet','d','c','k'],['Hack squat','g','c','k'],['Agachamento búlgaro','dc','c','k'],['Afundos a andar','dc','c','k'],['Afundos estáticos','dc','c','k'],['Step-ups','dc','c','k'],['Extensão de pernas','g','i','k']],
- hams:[['Peso morto romeno','bd','c','l'],['Curl de pernas deitado','g','i',''],['Curl de pernas sentado','g','i',''],['Good mornings','b','c','l']],
- glutes:[['Hip thrust','bd','c',''],['Ponte de glúteo','c','i',''],['Abdução na máquina','g','i',''],['Kickback de glúteo na polia','g','i','']],
- calves:[['Elevação de gémeos em pé','c','i',''],['Elevação de gémeos sentado','g','i','']],
- abs:[['Prancha frontal','c','i',''],['Crunch na polia','g','i',''],['Crunch','c','i',''],['Prancha lateral','c','i',''],['Elevação de pernas suspenso','c','i','s'],['Ab wheel (rodinha)','c','i','l'],['Russian twist','c','i','l']],
- cardio:[['Bicicleta estática','g','i',''],['Elíptica','g','i',''],['Passadeira','g','i','k'],['Remo','g','i','l'],['Corda','c','i','k'],['Burpees','c','i','ks']]};
+ triceps:[['Extensão na polia com corda','g','i',''],['Extensão na polia com barra','g','i',''],['Testa (skull crusher)','b','i','s'],['Extensão acima da cabeça com halter','d','i','s'],['Kickback de tríceps','d','i',''],['Dips em banco','c','i','s'],['Flexões diamante','c','i','s']],
+ quads:[['Agachamento com barra','b','c','kl'],['Leg press','g','c','k'],['Agachamento goblet','d','c','k'],['Hack squat','g','c','k'],['Agachamento búlgaro','dc','c','k'],['Afundos a andar','dc','c','k'],['Afundos estáticos','dc','c','k'],['Step-ups','dc','c','k'],['Extensão de pernas','g','i','k'],['Agachamento com peso do corpo','c','c','k'],['Agachamento com salto','c','c','k'],['Cadeira na parede (wall sit)','c','i','k']],
+ hams:[['Peso morto romeno','bd','c','l'],['Curl de pernas deitado','g','i',''],['Curl de pernas sentado','g','i',''],['Good mornings','b','c','l'],['Ponte de glúteo unilateral','c','c','']],
+ glutes:[['Hip thrust','bd','c',''],['Ponte de glúteo','c','i',''],['Abdução na máquina','g','i',''],['Kickback de glúteo na polia','g','i',''],['Ponte de glúteo unilateral','c','i',''],['Coice de glúteo em quatro apoios','c','i','']],
+ calves:[['Elevação de gémeos em pé','c','i',''],['Elevação de gémeos sentado','g','i',''],['Elevação de gémeos unilateral','c','i','']],
+ abs:[['Prancha frontal','c','i',''],['Crunch na polia','g','i',''],['Crunch','c','i',''],['Prancha lateral','c','i',''],['Elevação de pernas suspenso','c','i','s'],['Ab wheel (rodinha)','c','i','l'],['Russian twist','c','i','l'],['Dead bug','c','i',''],['Abdominal bicicleta','c','i',''],['Mountain climbers','c','i','']],
+ cardio:[['Bicicleta estática','g','i',''],['Elíptica','g','i',''],['Passadeira','g','i','k'],['Remo','g','i','l'],['Corda','c','i','k'],['Burpees','c','i','ks'],['Jumping jacks','c','i','k'],['Skipping (corrida no lugar)','c','i','k']]};
 const GT={
  CT:[['peito','c'],['peito','c'],['triceps',''],['peito','i'],['triceps',''],['peito','i'],['triceps','']],
  CB:[['costas','c'],['costas','c'],['biceps',''],['costas','c'],['biceps',''],['costas','i'],['biceps','']],
@@ -401,9 +402,9 @@ const PRM={peito:['peito'],costas:['costas'],ombros:['ombros'],bracos:['biceps',
 const AVM={a_peito:['peito'],a_costas:['costas'],a_ombros:['ombros','rear'],a_bracos:['biceps','triceps'],a_pernas:['quads','hams','glutes','calves'],a_abs:['abs']};
 const GOALN={f:'Força',m:'Massa muscular',g:'Perder gordura'},EQN={g:'Ginásio completo',d:'Halteres e banco',c:'Em casa, sem material'},LVN={b:'Iniciante',i:'Intermédio',a:'Avançado'};
 function gRnd(seed){let x=(seed*7919+17)%233280;return()=>{x=(x*9301+49297)%233280;return x/233280}}
-function gSets(e,g){const[n,,t]=e;if(/^Prancha/.test(n))return '3×30–45 s';if(GP.abs.some(a=>a[0]==n))return '3×12–15';
+function gSets(e,g){const[n,,t]=e;if(/^Prancha|^Cadeira na parede/.test(n))return '3×30–45 s';if(GP.abs.some(a=>a[0]==n))return '3×12–15';
  const C={f:['4×5–6','3×8–10'],m:['4×8–10','3×10–12'],g:['3×10–12','3×12–15']}[g.goal];let s=t=='c'?C[0]:C[1];if(g.lvl=='b')s=s.replace(/^4/,'3');return s}
-function gCardioS(n,g){return n=='Burpees'?'3×10':n=='Corda'?'10 min':g.goal=='g'?'20 min':'10–15 min'}
+function gCardioS(n,g){return n=='Burpees'?'3×10':n=='Corda'?'10 min':/^(Jumping|Skipping)/.test(n)?'5 min':g.goal=='g'?'20 min':'10–15 min'}
 function buildPlan(g){const rnd=gRnd(g.seed),allow={g:'gbdc',d:'dc',c:'c'}[g.eq],jf=g.avd.filter(a=>a[0]=='j').map(a=>a[2]),avM=new Set(g.avd.flatMap(a=>AVM[a]||[])),pm=g.pri.flatMap(p=>PRM[p]||[]).filter(m=>!avM.has(m));
  let split=({2:['SU','PG'],3:['CT','CB','PG'],4:['CT','CB','PG','SU'],5:['CT','CB','PG','OA','SU'],6:['CT','CB','PG','OA','SU','PG2']})[g.days];
  if(avM.has('quads')&&avM.has('hams'))split=split.map(t=>t=='PG'||t=='PG2'?(split.includes('OA')?'SU':'OA'):t);
@@ -475,7 +476,7 @@ function vEx(x){
    <div class="meta">Objetivo ${esc(x.s)}${cKind(x.n)?cMeta(x):(lastD?` · Última vez (${fd(lastD)}): ${r1(lastV)} kg`:'')+(rec!=null?` · Recorde ${r1(rec)} kg`:'')}</div>`;
  const fin=`<input type="file" accept="image/*" class="hid" data-ph="${x.id}">`,s=x.img?src(x.img):shImg('e:'+nrm(x.n));
  const photo=busy==x.id?`<div class="addph">A carregar foto…</div>`
-  :s?`<div class="ph"><img src="${esc(s)}" alt="${esc(x.n)}" loading="lazy"><div class="pa">${x.img?`<label>Trocar${fin}</label><button data-a="rmph" data-id="${x.id}">Remover</button>`:`<label>Usar foto minha${fin}</label>`}</div></div>`
+  :s?`<div class="ph pic"><span class="bgb" style="background-image:url(${esc(s)})"></span><img src="${esc(s)}" alt="${esc(x.n)}" loading="lazy" data-a="zoom" data-src="${esc(s)}" data-t="${esc(x.n)}"><span class="zh">⤢ Toca para abrir</span><div class="pa">${x.img?`<label>Trocar${fin}</label><button data-a="rmph" data-id="${x.id}">Remover</button>`:`<label>Usar foto minha${fin}</label>`}</div></div>`
   :animFor(x.n)?`<div class="ph anim">${animFor(x.n)}<div class="pa"><label>Usar foto minha${fin}</label></div></div>`
   :`<label class="addph">＋ Adicionar foto${fin}</label>`;
  const ck=cKind(x.n),seg=exSeg(x);if(exTab[x.id]=='h')return `<div class="ex">${head}${photo}${seg}${exHist(x)}</div>`;if(ck)return `<div class="ex">${head}${photo}${seg}${vCx(x,ck)}</div>`;
@@ -490,7 +491,7 @@ let asub='p',bper='4',selMus=null;
 const MUS=[['peito','Peito'],['costas','Costas'],['ombros','Ombros'],['biceps','Bíceps'],['triceps','Tríceps'],['abdominais','Abdominais'],['quadriceps','Quadríceps'],['posteriores','Posteriores da coxa'],['gluteos','Glúteos'],['gemeos','Gémeos']];
 const MN=Object.fromEntries(MUS);
 const GW={'Peito':{peito:1,triceps:.5,ombros:.3},'Costas':{costas:1,biceps:.5},'Ombros':{ombros:1},'Bíceps':{biceps:1},'Tríceps':{triceps:1},'Quadríceps':{quadriceps:1,gluteos:.5},'Posteriores':{posteriores:1,gluteos:.5},'Glúteos':{gluteos:1,posteriores:.3},'Gémeos':{gemeos:1},'Abdominais':{abdominais:1}};
-const GLU=['hip thrust','ponte de gluteo','abducao na maquina','kickback de gluteo na polia'];
+const GLU=['hip thrust','ponte de gluteo','abducao na maquina','kickback de gluteo na polia','ponte de gluteo unilateral','coice de gluteo em quatro apoios'];
 const KW=[[/gemeo|panturrilha/,'Gémeos'],[/abdominal|abdomin|crunch|prancha|plank|elevacao de pernas|russian|ab wheel|rodinha|mountain/,'Abdominais'],[/hip thrust|glute|ponte|abducao|abdutora/,'Glúteos'],[/stiff|romeno|flexora|leg curl|curl de pernas|posterior|good morning/,'Posteriores'],[/agachamento|squat|leg press|extensora|extensao de pernas|afundo|lunge|passada|bulgaro|hack|step/,'Quadríceps'],[/triceps|testa|frances|kickback|fundos|dips|extensao na polia|extensao acima/,'Tríceps'],[/biceps|rosca|curl|martelo|scott/,'Bíceps'],[/ombro|lateral|militar|desenvolvimento|arnold|frontal|face pull|remada alta|encolhimento|trapezio|invertido/,'Ombros'],[/supino|peito|crucifixo|abertura|crossover|peck|voador|flexoes|flexao|chest/,'Peito'],[/remada|puxada|pulldown|costas|dorsal|elevacoes|pull|barra fixa|lombar|hiperextens|peso morto|deadlift/,'Costas'],[/passadeira|bicicleta|eliptica|remo\b|escada|corrida|cardio|burpee|corda|spinning/,'Cardio']];
 function musOf(n){let k=nrm(String(n||'').trim());if(ALI[k])k=nrm(ALI[k]);
  if(k=='peso morto')return {costas:1,posteriores:.7,gluteos:.7};
@@ -635,16 +636,17 @@ function drawPF(){const s=$('psvg'),box=$('pfig');if(!s||!box)return;
  if(ro2)ro2.disconnect();ro2=new ResizeObserver(()=>{if(box.clientWidth!=W)drawPF()});ro2.observe(box)}
 // Biblioteca de exercícios
 const LIB=[
- ['Peito',['Supino reto com barra','Supino reto com halteres','Supino reto na máquina','Supino inclinado com barra','Supino inclinado com halteres','Supino inclinado na máquina','Supino declinado','Aberturas com halteres','Aberturas inclinadas com halteres','Crossover na polia alta','Crossover na polia média','Crossover na polia baixa','Peck deck (voador)','Flexões','Dips com tronco inclinado']],
- ['Costas',['Elevações pegada larga','Elevações pegada estreita','Elevações supinadas','Puxada à frente pegada larga','Puxada à frente pegada estreita','Puxada à frente pegada neutra','Remada curvada com barra','Remada unilateral com halter','Remada sentada na polia','Remada em T','Remada na máquina','Pullover na polia','Pullover com halter','Peso morto','Hiperextensões (lombar)']],
- ['Ombros',['Press militar com barra','Press militar com halteres','Press de ombros na máquina','Arnold press','Elevações laterais com halteres','Elevações laterais na polia','Elevações laterais na máquina','Elevações frontais','Voador invertido','Face pull','Remada alta','Encolhimentos (trapézio)']],
+ ['Peito',['Supino reto com barra','Supino reto com halteres','Supino reto na máquina','Supino inclinado com barra','Supino inclinado com halteres','Supino inclinado na máquina','Supino declinado','Aberturas com halteres','Aberturas inclinadas com halteres','Crossover na polia alta','Crossover na polia média','Crossover na polia baixa','Peck deck (voador)','Flexões','Flexões inclinadas','Flexões declinadas','Dips com tronco inclinado']],
+ ['Costas',['Elevações pegada larga','Elevações pegada estreita','Elevações supinadas','Puxada à frente pegada larga','Puxada à frente pegada estreita','Puxada à frente pegada neutra','Puxada à frente pegada supinada','Puxada unilateral na polia','Remada curvada com barra','Remada unilateral com halter','Remada sentada na polia','Remada em T','Remada na máquina','Remada na máquina pegada neutra','Remada sentada pegada neutra (triângulo)','Remada unilateral na polia','Pullover na polia','Pullover com halter','Peso morto','Hiperextensões (lombar)','Remada invertida (na mesa)','Superman']],
+ ['Ombros',['Press militar com barra','Press militar com halteres','Press de ombros na máquina','Arnold press','Elevações laterais com halteres','Elevações laterais na polia','Elevações laterais na máquina','Elevações frontais','Voador invertido','Face pull','Remada alta','Encolhimentos (trapézio)','Pike push-ups (flexões em V)']],
  ['Bíceps',['Curl com barra reta','Curl com barra W','Curl com halteres alternado','Curl martelo','Curl Scott','Curl concentrado','Curl na polia']],
- ['Tríceps',['Extensão na polia com barra','Extensão na polia com corda','Testa (skull crusher)','Extensão acima da cabeça com halter','Extensão acima da cabeça na polia','Kickback de tríceps','Supino pegada estreita','Dips em banco','Dips nas paralelas']],
- ['Quadríceps',['Agachamento com barra','Agachamento no smith','Agachamento frontal','Agachamento goblet','Leg press','Hack squat','Extensão de pernas','Afundos estáticos','Afundos a andar','Agachamento búlgaro','Step-ups']],
- ['Posteriores e glúteos',['Peso morto romeno','Peso morto pernas rígidas','Curl de pernas deitado','Curl de pernas sentado','Hip thrust','Ponte de glúteo','Abdução na máquina','Kickback de glúteo na polia','Good mornings']],
- ['Gémeos',['Elevação de gémeos em pé','Elevação de gémeos sentado','Gémeos no leg press']],
- ['Abdominais',['Crunch','Crunch na polia','Crunch na máquina','Prancha frontal','Prancha lateral','Elevação de pernas suspenso','Elevação de pernas no banco','Russian twist','Ab wheel (rodinha)','Abdominal bicicleta','Mountain climbers']],
- ['Cardio',['Passadeira','Bicicleta estática','Elíptica','Remo','Escada','Corda','Burpees']]];
+ ['Tríceps',['Extensão na polia com barra','Extensão na polia com corda','Testa (skull crusher)','Extensão acima da cabeça com halter','Extensão acima da cabeça na polia','Kickback de tríceps','Supino pegada estreita','Dips em banco','Dips nas paralelas','Flexões diamante']],
+ ['Quadríceps',['Agachamento com barra','Agachamento no smith','Agachamento frontal','Agachamento goblet','Leg press','Hack squat','Extensão de pernas','Afundos estáticos','Afundos a andar','Agachamento búlgaro','Step-ups','Agachamento com peso do corpo','Agachamento com salto','Cadeira na parede (wall sit)']],
+ ['Posteriores e glúteos',['Peso morto romeno','Peso morto pernas rígidas','Curl de pernas deitado','Curl de pernas sentado','Hip thrust','Ponte de glúteo','Abdução na máquina','Kickback de glúteo na polia','Ponte de glúteo unilateral','Coice de glúteo em quatro apoios','Good mornings']],
+ ['Gémeos',['Elevação de gémeos em pé','Elevação de gémeos sentado','Gémeos no leg press','Elevação de gémeos unilateral']],
+ ['Abdominais',['Crunch','Crunch na polia','Crunch na máquina','Prancha frontal','Prancha lateral','Elevação de pernas suspenso','Elevação de pernas no banco','Russian twist','Ab wheel (rodinha)','Abdominal bicicleta','Mountain climbers','Dead bug']],
+ ['Cardio',['Passadeira','Bicicleta estática','Elíptica','Remo','Escada','Corda','Burpees','Jumping jacks','Skipping (corrida no lugar)']],
+ ['Em casa',['Flexões','Flexões inclinadas','Flexões declinadas','Flexões diamante','Pike push-ups (flexões em V)','Dips em banco','Remada invertida (na mesa)','Superman','Agachamento com peso do corpo','Agachamento com salto','Afundos estáticos','Afundos a andar','Agachamento búlgaro','Step-ups','Cadeira na parede (wall sit)','Ponte de glúteo','Ponte de glúteo unilateral','Coice de glúteo em quatro apoios','Elevação de gémeos em pé','Elevação de gémeos unilateral','Prancha frontal','Prancha lateral','Crunch','Abdominal bicicleta','Dead bug','Mountain climbers','Russian twist','Jumping jacks','Skipping (corrida no lugar)','Burpees','Corda']]];
 let libOpen=false,libG=0,libQ='';
 const nrm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 // Animações dos exercícios (figuras SVG com movimento)
@@ -817,15 +819,38 @@ const RAW7={
   [GD,['W1','M','cb'],['M','W2','cb'],...FS]),
  'Burpees':fp({H:[100,18,44,96],S:[100,30,56,100],P:[100,72,102,104],K:[100,96,132,110],F:[100,120,160,120],E:[100,52,56,110],W:[100,74,56,120]},[GD,...SB])};
 for(const k in RAW7)ANIM[nrm(k)]=RAW7[k];
+const RAW8={
+ 'Puxada à frente pegada supinada':pdn([84,8],[82,22],[86,46],[74,60]),
+ 'Puxada unilateral na polia':fp({H:[100,22],N:[100,32],S1:[86,38],S2:[114,38],P:[100,82],K1:[88,98],F1:[86,122],K2:[112,98],F2:[114,122],W1:[80,8,78,44],E1:[80,22,66,60],E2:[120,60],W2:[116,82]},[GD,[[60,4],[140,4],'fr'],[[80,4],'W1','cb'],[[80,4],4,'hn'],[[80,90],[120,90],'bn'],[[100,94],[100,124],'fr'],...FS,['W1',5,'hn']]),
+ 'Flexões inclinadas':fp({H:[56,45,62,82],S:[66,52,72,86],P:[114,87,117,104],K:[138,104,140,113],F:[162,122],E:[64,76,88,88],W:[62,99]},[GD,[[46,108],[46,124],'fr'],[[80,108],[80,124],'fr'],[[40,104],[86,104],'bn'],...SB]),
+ 'Flexões declinadas':fp({H:[45,72,49,107],S:[56,72,60,104],P:[112,73,114,89],K:[140,73,141,81],F:[168,74],E:[55,96,80,102],W:[54,120]},[GD,[[154,94],[154,124],'fr'],[[182,94],[182,124],'fr'],[[150,84],[186,84],'box'],...SB]),
+ 'Flexões diamante':fp({H:[53,66,54,102],S:[64,72,66,104],P:[111,97,112,112],K:[131,108,132,115],F:[150,120],E:[65,96,82,112],W:[66,120]},[GD,...SB]),
+ 'Pike push-ups (flexões em V)':fp({W:[60,120],E:[64,97,80,100],S:[68,74,64,98],H:[57,80,54,108],P:[100,58,98,70],K:[120,90,119,96],F:[140,122]},[GD,...SB]),
+ 'Remada invertida (na mesa)':fp({W:[80,50],E:[81,74,98,80],S:[82,98,86,70],H:[70,95,76,64],P:[126,110,128,96],K:[148,116,149,109],F:[170,122]},[GD,[[46,54],[46,124],'fr'],[[96,54],[96,124],'fr'],[[40,50],[102,50],'bn'],...SB]),
+ 'Superman':fp({P:[100,116],S:[64,118,66,110],H:[50,116,53,103],E:[44,118,46,104],W:[24,118,28,98],K:[132,118,132,114],F:[160,118,158,106]},[GD,...SB]),
+ 'Agachamento com peso do corpo':fp(SQ({E:[86,34,72,62],W:[72,34,58,62]}),[GD,...SB]),
+ 'Agachamento com salto':fp({F:[100,122,100,110],K:[80,104,99,88],P:[112,96,100,64],S:[86,60,100,24],H:[78,51,98,12],E:[100,74,88,18],W:[112,86,80,6]},[GD,...SB]),
+ 'Cadeira na parede (wall sit)':fp({H:[132,46,132,45],S:[132,58,132,57],P:[132,94],K:[100,94],F:[100,122],E:[124,78],W:[110,90]},[GD,[[142,4],[142,124],'fr'],...SB]),
+ 'Ponte de glúteo unilateral':fp({H:[40,116],S:[52,118],P:[94,118,92,94],K:[116,96,118,90],F:[124,122],E:[64,120],W:[76,121],K2:[122,108,120,84],F2:[150,98,148,74]},[GD,...LB,...SB]),
+ 'Coice de glúteo em quatro apoios':fp({W:[60,122],E:[61,101],S:[62,80],H:[50,74],P:[110,82],K2:[112,120],F2:[140,122],K:[114,118,144,78],F:[138,112,146,50]},[GD,...LB,...SB]),
+ 'Elevação de gémeos unilateral':fp({T:[84,112],F:[98,118,94,104],K:[98,94,96,82],P:[100,70,98,58],S:[100,30,98,18],H:[99,18,97,6],E:[84,44,82,32],W:[62,52,60,40],K2:[106,94,104,82],F2:[118,104,116,92]},[GD,[[56,4],[56,124],'fr'],[[64,118],[88,118],'bk'],...LB,...SB,['F','T','b']]),
+ 'Dead bug':fp({H:[40,112],S:[52,114],P:[96,116],E:[54,94],W:[56,74],E2:[54,94,36,104],W2:[56,74,20,106],K:[98,90],F:[124,90],K2:[98,90,122,106],F2:[124,90,148,112]},[GD,...LB,...AR2,...SB]),
+ 'Jumping jacks':fp({...ST,...ar([82,58],[80,78],[72,24],[84,6]),K1:[92,100,84,100],F1:[88,122,72,122],K2:[108,100,116,100],F2:[112,122,128,122]},[GD,...FS]),
+ 'Skipping (corrida no lugar)':fp({H:[98,14],S:[96,26],P:[94,66],K:[118,62,96,90],F:[112,86,92,120],K2:[96,90,118,62],F2:[92,120,112,86],E:[104,46,86,48],W:[114,36,80,58],E2:[86,48,104,46],W2:[80,60,114,38]},[GD,...AR2,...LB,...SB])};
+for(const k in RAW8)ANIM[nrm(k)]=RAW8[k];
+ANIM[nrm('Remada na máquina pegada neutra')]=RAW2['Remada na máquina'];
+ANIM[nrm('Remada sentada pegada neutra (triângulo)')]=RAW2['Remada sentada na polia'];
+ANIM[nrm('Remada unilateral na polia')]=RAW2['Remada sentada na polia'];
 Object.assign(ALI,{"corrida":"Passadeira","correr":"Passadeira","tapete":"Passadeira","tapete rolante":"Passadeira","treadmill":"Passadeira","bicicleta":"Bicicleta estática","bike":"Bicicleta estática","spinning":"Bicicleta estática","eliptica":"Elíptica","remo ergometro":"Remo","maquina de remo":"Remo","stairmaster":"Escada","escadas":"Escada","saltar a corda":"Corda","saltar corda":"Corda","burpee":"Burpees"});
 Object.assign(ALI,{"abdominal":"Crunch","abdominais":"Crunch","crunch abdominal":"Crunch","abdominal na polia":"Crunch na polia","abdominal na maquina":"Crunch na máquina","prancha":"Prancha frontal","plank":"Prancha frontal","elevacao de pernas":"Elevação de pernas no banco","elevacao de pernas na barra":"Elevação de pernas suspenso","twist russo":"Russian twist","ab wheel":"Ab wheel (rodinha)","rodinha":"Ab wheel (rodinha)","roda abdominal":"Ab wheel (rodinha)","bicicleta abdominal":"Abdominal bicicleta","mountain climber":"Mountain climbers","escalador":"Mountain climbers"});
 Object.assign(ALI,{"agachamento":"Agachamento com barra","agachamento livre":"Agachamento com barra","squat":"Agachamento com barra","agachamento smith":"Agachamento no smith","extensora":"Extensão de pernas","cadeira extensora":"Extensão de pernas","leg extension":"Extensão de pernas","afundos":"Afundos estáticos","lunges":"Afundos a andar","passadas":"Afundos a andar","bulgaro":"Agachamento búlgaro","step up":"Step-ups","romeno":"Peso morto romeno","stiff":"Peso morto pernas rígidas","mesa flexora":"Curl de pernas deitado","leg curl":"Curl de pernas deitado","flexora":"Curl de pernas deitado","cadeira flexora":"Curl de pernas sentado","abducao":"Abdução na máquina","abdutora":"Abdução na máquina","gemeos":"Elevação de gémeos em pé","elevacao de gemeos":"Elevação de gémeos em pé","gemeos sentado":"Elevação de gémeos sentado","hip thrust com barra":"Hip thrust","good morning":"Good mornings"});
 Object.assign(ALI,{"curl":"Curl com barra reta","rosca":"Curl com barra reta","rosca direta":"Curl com barra reta","curl com barra":"Curl com barra reta","curl biceps":"Curl com barra reta","curl com halteres":"Curl com halteres alternado","rosca alternada":"Curl com halteres alternado","rosca martelo":"Curl martelo","rosca scott":"Curl Scott","rosca concentrada":"Curl concentrado","triceps polia":"Extensão na polia com barra","triceps na polia":"Extensão na polia com barra","extensao na polia":"Extensão na polia com barra","triceps corda":"Extensão na polia com corda","testa":"Testa (skull crusher)","triceps testa":"Testa (skull crusher)","skull crusher":"Testa (skull crusher)","triceps frances":"Extensão acima da cabeça com halter","frances":"Extensão acima da cabeça com halter","kickback":"Kickback de tríceps","fundos":"Dips nas paralelas","fundos em banco":"Dips em banco"});
 Object.assign(ALI,{"press militar":"Press militar com barra","desenvolvimento":"Press militar com halteres","desenvolvimento com halteres":"Press militar com halteres","press de ombros":"Press militar com halteres","elevacoes laterais":"Elevações laterais com halteres","elevacao lateral":"Elevações laterais com halteres","elevacao frontal":"Elevações frontais","encolhimentos":"Encolhimentos (trapézio)","encolhimento":"Encolhimentos (trapézio)","crucifixo invertido":"Voador invertido"});
 Object.assign(ALI,{"elevacoes":"Elevações pegada larga","pull up":"Elevações pegada larga","pull-up":"Elevações pegada larga","puxada":"Puxada à frente pegada larga","puxada a frente":"Puxada à frente pegada larga","puxada alta":"Puxada à frente pegada larga","remada curvada":"Remada curvada com barra","remada unilateral":"Remada unilateral com halter","remada sentada":"Remada sentada na polia","remada baixa":"Remada sentada na polia","remada cavalinho":"Remada em T","pullover":"Pullover com halter","hiperextensoes":"Hiperextensões (lombar)"});
+Object.assign(ALI,{"puxada supinada":"Puxada à frente pegada supinada","puxada alta supinada":"Puxada à frente pegada supinada","puxada alta pegada supinada":"Puxada à frente pegada supinada","puxada pegada supinada":"Puxada à frente pegada supinada","puxada unilateral":"Puxada unilateral na polia","puxadas unilaterais":"Puxada unilateral na polia","remada maquina pegada neutra":"Remada na máquina pegada neutra","remada na maquina pegada neutra":"Remada na máquina pegada neutra","remada triangulo":"Remada sentada pegada neutra (triângulo)","remada invertida":"Remada invertida (na mesa)","flexoes inclinadas":"Flexões inclinadas","flexoes declinadas":"Flexões declinadas","flexoes diamante":"Flexões diamante","pike push up":"Pike push-ups (flexões em V)","pike push-ups":"Pike push-ups (flexões em V)","agachamento sem peso":"Agachamento com peso do corpo","wall sit":"Cadeira na parede (wall sit)","cadeira na parede":"Cadeira na parede (wall sit)","polichinelos":"Jumping jacks","jumping jack":"Jumping jacks","skipping":"Skipping (corrida no lugar)","corrida no lugar":"Skipping (corrida no lugar)","coice de gluteo":"Coice de glúteo em quatro apoios"});
 function animFor(n){let k=nrm(String(n||'').trim());if(!ANIM[k]&&ALI[k])k=nrm(ALI[k]);const f=ANIM[k];if(!f)return '';return SVGC[k]||(SVGC[k]=fsvg(f))}
 function vLibList(){const d=D(),have=new Set((d?d.ex:[]).map(x=>nrm(x.n))),q=nrm(libQ.trim());
- const items=q?LIB.flatMap(([g,a],gi)=>a.filter(n=>nrm(n).includes(q)).map(n=>[n,gi])):LIB[libG][1].map(n=>[n,libG]);
+ const seen=new Set(),items=q?LIB.flatMap(([g,a],gi)=>a.filter(n=>nrm(n).includes(q)&&!seen.has(nrm(n))&&seen.add(nrm(n))).map(n=>[n,gi])):LIB[libG][1].map(n=>[n,libG]);
  if(!items.length)return '<div class="mu sm" style="padding:8px">Nenhum exercício encontrado. Escreve o nome em cima e usa "Adicionar".</div>';
  return items.map(([n,gi])=>{const h=have.has(nrm(n));return `<button class="li ${h?'had':''}" data-a="libadd" data-n="${esc(n)}" data-g="${gi}" ${h?'disabled':''}>${(th=>th?`<span class="th">${th}</span>`:'')(animFor(n))}<span class="nm">${esc(n)}${q?` <small class="mu">· ${LIB[gi][0]}</small>`:''}</span><b>${h?'✓':'＋'}</b></button>`}).join('')}
 function vLib(){
@@ -938,7 +963,7 @@ const MSGM={cut:{
  de:['r','Fora do objetivo','O peso desce e as cargas não sobem: estás em défice. Aumenta as calorias.'],
  ue:['y','Peso a subir, cargas paradas','Cuidado para o bulk não ser só gordura: confirma que progrides no treino e que o excedente não é exagerado.']}};
 // Versão da app (sobe a cada atualização)
-const APP_VER='1.1',APP_DATE='08/12/2026';
+const APP_VER='1.3',APP_DATE='09/12/2026';
 // Exportar / importar todos os dados (inclui as fotos dentro do ficheiro)
 let xmsg='',xbusy=false,pendingImp=null,pendingName='';
 function xs(t){xmsg=t;const e=$('xs');if(e)e.textContent=t}
@@ -952,7 +977,7 @@ function vIO(){return `<div class="xio"><button class="ghost" data-a="exp">⬇ E
 async function exportData(){if(xbusy)return;xbusy=true;try{const data=JSON.parse(JSON.stringify(S)),l=imgSlots(data);let i=0;
  for(const[o,k]of l){i++;const im=o[k];if(im&&im.id){xs(`A juntar as fotos ${i}/${l.length}…`);try{const r=await fetch('/_blob/'+im.id);if(!r.ok)throw 0;o[k]={url:await b2d(await shrink(await r.blob(),900))}}catch(err){delete o[k]}}}
  const name='FSfitness-'+today()+'.json',blob=new Blob([JSON.stringify({app:'FSfitness',v:1,exportado:new Date().toISOString(),data})],{type:'application/json'});
- const dl=window.claude?await window.claude.use('downloads'):null;if(!dl){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);xs('Ficheiro descarregado ✓ ('+name+')');return}
+ const dl=window.claude?await window.claude.use('downloads'):null;if(!dl){xs('Aqui não dá para guardar ficheiros. Abre a app no browser ou no computador.');return}
  xs('Confirma para guardar o ficheiro…');
  try{await dl.save({filename:name,data:blob});xs('Ficheiro guardado ✓ ('+name+'). Guarda-o num sítio seguro.')}
  catch(err){const c=err&&err.code;xs(c=='declined'?'Exportação cancelada.':c=='host_unavailable'?'A app do Claude neste telemóvel não guarda ficheiros. Abre a app no browser ou no computador para exportar.':c=='rate_limited'?'Espera um pouco e tenta de novo.':'Não consegui guardar o ficheiro'+(err&&err.message?': '+err.message:'.'))}}
@@ -994,7 +1019,12 @@ function rerender(){const y=scrollY;render();scrollTo(0,y)}
 
 // no telemóvel: tocar num botão não fecha o teclado antes do toque contar (evita que a página salte e o toque falhe)
 document.addEventListener('mousedown',ev=>{if(ev.target.closest('button[data-a]'))ev.preventDefault()});
+function openLb(s,n){let o=$('lb');if(!o){o=document.createElement('div');o.id='lb';o.className='lb';o.dataset.a='lbx';o.setAttribute('role','dialog');o.setAttribute('aria-label','Foto em ecrã inteiro');document.body.appendChild(o)}
+ o.innerHTML=`<button class="lbc" data-a="lbx" aria-label="Fechar">✕</button><img src="${esc(s)}" alt="${esc(n||'')}">${n?`<p>${esc(n)}</p>`:''}`;o.hidden=false;document.body.style.overflow='hidden'}
+function closeLb(){const o=$('lb');if(o){o.hidden=true;o.innerHTML=''}document.body.style.overflow=''}
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;
+ if(a=='zoom'){openLb(t.dataset.src,t.dataset.t);return}
+ if(a=='lbx'){closeLb();return}
  try{
  if(a!='rmday'&&a!='rmex'&&a!='rmchk'&&a!='rmopt'&&a!='gapply'&&a!='rmplan'&&a!='erm')armed=null;
  if(a!='wend')justFin=null;
@@ -1062,7 +1092,7 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(
  else if(a=='addex'){const n=$('nn').value.trim();if(!n){$('ne').textContent='Escreve o nome do exercício.';$('nn').focus();return}D().ex.push(E(n,$('ns').value.trim()||'3×10'));save()}
  else if(a=='lib'){libOpen=!libOpen;if(!libOpen)libQ=''}
  else if(a=='libg'){libG=+t.dataset.g}
- else if(a=='libadd'){const n=t.dataset.n,gi=+t.dataset.g,d=D();if(!d)return;d.ex.push(E(n,($('ns')?.value||'').trim()||(LIB[gi][0]=='Cardio'?(n=='Burpees'?'3×15':n=='Corda'?'10 min':'20 min'):'3×10')));save();rerender();$('st').textContent='Adicionado: '+n;return}
+ else if(a=='libadd'){const n=t.dataset.n,gi=+t.dataset.g,d=D();if(!d)return;d.ex.push(E(n,($('ns')?.value||'').trim()||(musOf(n)=='cardio'?(n=='Burpees'?'3×15':n=='Corda'?'10 min':/^(Jumping|Skipping)/.test(n)?'5 min':'20 min'):/^Prancha|^Cadeira na parede/.test(n)?'3×30–45 s':'3×10')));save();rerender();$('st').textContent='Adicionado: '+n;return}
  else if(a=='edit'){editing=id}
  else if(a=='canceled'){editing=null}
  else if(a=='saveex'){const x=D().ex.find(q=>q.id==id),n=$('en-'+id).value.trim();if(n)x.n=n;x.s=$('es-'+id).value.trim()||x.s;editing=null;save()}
@@ -1095,7 +1125,7 @@ document.addEventListener('change',async ev=>{if(ev.target.dataset.imp){const f=
   busy=pid;rerender();$('st').textContent='A carregar foto…';
   try{x.img=await store(f);save();shSync()}catch(err){$('st').textContent='Não consegui guardar a foto'}busy=null;rerender();return}
  if(ev.target.id=='dn'){const d=D();if(d){d.n=ev.target.value.trim()||d.n;save();vDays()}}});
-document.addEventListener('keydown',ev=>{if(ev.key!='Enter')return;const id=ev.target.id||'';
+document.addEventListener('keydown',ev=>{if(ev.key=='Escape'){closeLb();return}if(ev.key!='Enter')return;const id=ev.target.id||'';
  if(/^(r|k|t|km)-/.test(id))$('v').querySelector(`[data-a="log"][data-id="${id.slice(id.indexOf('-')+1)}"]`)?.click();
  else if(id=='nn'||id=='ns')$('v').querySelector('[data-a="addex"]')?.click();
  else if(id=='dn'||id=='pname')ev.target.blur();else if(id=='pn')$('v').querySelector('[data-a="mkok"]')?.click()});
@@ -1103,22 +1133,4 @@ document.addEventListener('input',ev=>{if(ev.target.id!='lq')return;libQ=ev.targ
 
 init();
 }
-</script><style>
-#upd{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50;max-width:520px;margin:0 auto;display:none;align-items:center;gap:10px;background:#1d2024;border:1px solid #ff5a1f;border-radius:14px;padding:10px 10px 10px 14px;box-shadow:0 8px 30px rgba(0,0,0,.5);font:15px/1.35 Barlow,system-ui,sans-serif;color:#eeece8}
-#upd.on{display:flex}#upd span{flex:1}#upd b{color:#ff8a5c}
-#upd button{background:#ff5a1f;color:#140a05;border:0;border-radius:10px;min-height:44px;padding:0 16px;font:600 15px Barlow,system-ui,sans-serif;cursor:pointer}
-</style>
-<div id="upd" role="status"><span><b id="updv">Nova versão disponível</b><br>Atualiza para veres as novidades. Os teus dados ficam guardados.</span><button id="updb">Atualizar</button></div>
-<script>
-// aviso de nova versão (só na cópia do GitHub)
-(()=>{const BUILD='20261208224801';let shown=false,last=0;
- async function check(){const now=Date.now();if(shown||now-last<60000)return;last=now;
-  try{const r=await fetch(location.pathname+'?v='+now,{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const BUILD='([0-9]+)'/);
-   if(m&&m[1]!==BUILD&&m[1]>BUILD){shown=true;const v=t.match(/APP_VER='([^']+)'/);if(v)document.getElementById('updv').textContent='Nova versão '+v[1]+' disponível';document.getElementById('upd').classList.add('on')}}catch(e){}}
- document.getElementById('updb').addEventListener('click',()=>{const b=document.getElementById('updb');b.textContent='A atualizar…';
-  window.dispatchEvent(new Event('pagehide'));setTimeout(()=>location.replace(location.pathname+'?v='+Date.now()),700)});
- setTimeout(check,3000);setInterval(check,5*60000);
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')check()});})();
-</script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));</script>
-</body></html>
+</script></body></html>
