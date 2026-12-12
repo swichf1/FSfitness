@@ -230,6 +230,18 @@ textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
 .lb p{margin:10px 0 0;font-family:"Barlow Condensed",sans-serif;font-size:22px;text-align:center}
 .lbc{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--ln);background:rgba(22,24,27,.9);color:var(--ink);font-size:20px;cursor:pointer}
+.fov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:20px;animation:fovin .25s ease-out}
+.fov[hidden]{display:none}
+.fbox{width:100%;max-width:380px;background:linear-gradient(180deg,#12301f,var(--pn) 60%);border:1px solid #2f6b47;border-radius:20px;padding:26px 20px 20px;text-align:center;animation:fbup .35s cubic-bezier(.2,.9,.3,1.2)}
+.fbox .fck{width:72px;height:72px;margin:0 auto 12px;border-radius:50%;background:#5fd38d;color:#0c0d0f;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:700;box-shadow:0 0 0 10px rgba(95,211,141,.14)}
+.fbox h2{font-size:34px;margin:0;line-height:1.05}
+.fbox .fdn{color:var(--mu);margin:4px 0 16px}
+.fbox .fkg{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:64px;line-height:1;color:var(--ac2);font-variant-numeric:tabular-nums}
+.fbox .fkl{color:var(--mu);font-size:15px;margin:4px 0 16px}
+.fbox .fst{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.fbox .fst div{background:var(--bg);border-radius:10px;padding:8px}.fbox .fst b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:24px}.fbox .fst span{font-size:13px;color:var(--mu)}
+.fbox .btn{width:100%;min-height:50px;font-size:17px}
+@keyframes fovin{from{opacity:0}}@keyframes fbup{from{transform:translateY(24px) scale(.94);opacity:0}}
 </style>
 <div id="v"></div>
 </main>
@@ -963,7 +975,7 @@ const MSGM={cut:{
  de:['r','Fora do objetivo','O peso desce e as cargas não sobem: estás em défice. Aumenta as calorias.'],
  ue:['y','Peso a subir, cargas paradas','Cuidado para o bulk não ser só gordura: confirma que progrides no treino e que o excedente não é exagerado.']}};
 // Versão da app (sobe a cada atualização)
-const APP_VER='1.3',APP_DATE='09/12/2026';
+const APP_VER='1.4',APP_DATE='12/12/2026';
 // Exportar / importar todos os dados (inclui as fotos dentro do ficheiro)
 let xmsg='',xbusy=false,pendingImp=null,pendingName='';
 function xs(t){xmsg=t;const e=$('xs');if(e)e.textContent=t}
@@ -1021,10 +1033,14 @@ function rerender(){const y=scrollY;render();scrollTo(0,y)}
 document.addEventListener('mousedown',ev=>{if(ev.target.closest('button[data-a]'))ev.preventDefault()});
 function openLb(s,n){let o=$('lb');if(!o){o=document.createElement('div');o.id='lb';o.className='lb';o.dataset.a='lbx';o.setAttribute('role','dialog');o.setAttribute('aria-label','Foto em ecrã inteiro');document.body.appendChild(o)}
  o.innerHTML=`<button class="lbc" data-a="lbx" aria-label="Fechar">✕</button><img src="${esc(s)}" alt="${esc(n||'')}">${n?`<p>${esc(n)}</p>`:''}`;o.hidden=false;document.body.style.overflow='hidden'}
+function showFin(f){if(!f)return;let o=$('fov');if(!o){o=document.createElement('div');o.id='fov';o.className='fov';o.dataset.a='finx';o.setAttribute('role','dialog');o.setAttribute('aria-label','Treino concluído');document.body.appendChild(o)}
+ o.innerHTML=`<div class="fbox"><div class="fck">✓</div><h2>Treino concluído!</h2><p class="fdn">${esc(f.n)} · ${fdw(today())}</p><div class="fkg">${fk(f.kg)} kg</div><p class="fkl">levantados neste treino</p><div class="fst"><div><b>${f.sets}</b><span>série${f.sets==1?'':'s'}</span></div><div><b>${f.ex}</b><span>exercício${f.ex==1?'':'s'}</span></div></div><button class="btn" data-a="finx">Fechar 💪</button></div>`;o.hidden=false;document.body.style.overflow='hidden'}
+function closeFin(){const o=$('fov');if(o){o.hidden=true;o.innerHTML=''}document.body.style.overflow=''}
 function closeLb(){const o=$('lb');if(o){o.hidden=true;o.innerHTML=''}document.body.style.overflow=''}
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;
  if(a=='zoom'){openLb(t.dataset.src,t.dataset.t);return}
  if(a=='lbx'){closeLb();return}
+ if(a=='finx'){if(ev.target.closest('.fbox')&&!ev.target.closest('button'))return;closeFin();return}
  try{
  if(a!='rmday'&&a!='rmex'&&a!='rmchk'&&a!='rmopt'&&a!='gapply'&&a!='rmplan'&&a!='erm')armed=null;
  if(a!='wend')justFin=null;
@@ -1060,7 +1076,7 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(
  else if(a=='wgo'){S.active={id,date:today()};wpick=false;tsub='t';cur=id;editing=null;save();render();scrollTo(0,0);$('st').textContent='Bom treino! 💪';return}
  else if(a=='wnew'){if(!pv)return;const d={id:uid(),n:'Dia '+(PD(pv).length+1),ex:[],p:pv};S.days.push(d);cur=d.id;S.active={id:d.id,date:today()};wpick=false;tsub='t';save();render();setTimeout(()=>{const i=$('dn');if(i){i.focus();i.select()}},50);return}
  else if(a=='wswap'){const d=D();pv=d?d.p:null;S.active=null;save();render();scrollTo(0,0);return}
- else if(a=='wend'){const d=D();if(d){const td=d.ex.flatMap(x=>L(x.id).filter(l=>l.d==today()));if(!S.done||typeof S.done!='object')S.done={};d.ex.forEach(x=>{if(L(x.id).some(l=>l.d==today()))S.done[dkey(x.id)]=1});if(!S.fin||typeof S.fin!='object')S.fin={};S.fin[d.id]=today();justFin={n:d.n,sets:td.length,kg:vol(td)};pv=d.p||null;S.active=null;wpick=false;save();render();scrollTo(0,0);$('st').textContent=`Treino terminado ✓ ${td.length} série${td.length==1?'':'s'}${vol(td)?' · '+fk(vol(td))+' kg':''}`}return}
+ else if(a=='wend'){const d=D();if(d){const td=d.ex.flatMap(x=>L(x.id).filter(l=>l.d==today()));if(!S.done||typeof S.done!='object')S.done={};d.ex.forEach(x=>{if(L(x.id).some(l=>l.d==today()))S.done[dkey(x.id)]=1});if(!S.fin||typeof S.fin!='object')S.fin={};S.fin[d.id]=today();justFin={n:d.n,sets:td.length,kg:vol(td),ex:d.ex.filter(x=>L(x.id).some(l=>l.d==today())).length};pv=d.p||null;S.active=null;wpick=false;save();render();scrollTo(0,0);showFin(justFin);$('st').textContent=`Treino terminado ✓ ${td.length} série${td.length==1?'':'s'}${vol(td)?' · '+fk(vol(td))+' kg':''}`}return}
  else if(a=='tsub'){tsub=t.dataset.s;render();scrollTo(0,0);return}
  else if(a=='exv'){exTab[id]=t.dataset.v}
  else if(a=='hall'){histAll[id]=!histAll[id]}
