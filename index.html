@@ -225,10 +225,10 @@ textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .ph.pic img{position:relative;object-fit:contain;cursor:zoom-in}
 .ph.pic .pa{z-index:2}
 .ph.pic .zh{position:absolute;left:8px;bottom:8px;z-index:2;background:rgba(255,255,255,.9);border:1px solid var(--ln);border-radius:10px;min-height:40px;padding:0 10px;display:flex;align-items:center;font-size:13px;color:var(--ink);pointer-events:none}
-.lb{color:#fff;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 56px) 8px calc(env(safe-area-inset-bottom,0px) + 16px);cursor:zoom-out}
-.lb[hidden]{display:none}
-.lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
-.lb p{margin:10px 0 0;font-family:"Barlow Condensed",sans-serif;font-size:22px;text-align:center}
+#lb{color:#fff;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 56px) 8px calc(env(safe-area-inset-bottom,0px) + 16px);cursor:zoom-out}
+#lb[hidden]{display:none}
+#lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+#lb p{margin:10px 0 0;font-family:"Barlow Condensed",sans-serif;font-size:22px;text-align:center}
 .lbc{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--ln);background:rgba(255,255,255,.92);color:#1c1d20;font-size:20px;cursor:pointer}
 .fov{position:fixed;inset:0;z-index:60;background:rgba(28,29,32,.45);display:flex;align-items:center;justify-content:center;padding:20px;animation:fovin .25s ease-out}
 .fov[hidden]{display:none}
@@ -292,14 +292,14 @@ async function flush(){if(writing||!dirty)return;writing=true;dirty=false;let ok
  const data=JSON.parse(JSON.stringify(S)),loc=await lset(data);
  try{if(doc)await doc.set(data);failN=0;if(!dirty)$('st').textContent=doc?(loc?'Guardado no dispositivo e na conta ✓':'Guardado na conta ✓'):(loc?'Guardado no dispositivo ✓':'Erro ao guardar')}
  catch(err){ok=false;dirty=true;failN++;$('st').textContent=(loc?'Guardado no dispositivo ✓ · ':'')+'a tentar sincronizar…';setTimeout(flush,Math.min(15000,1500*failN))}
- finally{writing=false;if(ok&&dirty)flush()}}
+ finally{writing=false;if(ok&&dirty)flush();else cSoon()}}
 addEventListener('pagehide',()=>{if(dirty){clearTimeout(tm);flush()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden'&&dirty){clearTimeout(tm);flush()}});
 let pend=false;
 function remote(s){try{if(writing||dirty||!s||!s.exists)return;const d=s.data();if(!d||!Array.isArray(d.days))return;if((d.ts||0)<(S.ts||0))return;
  adopt(d);lset(JSON.parse(JSON.stringify(S)));if(!S.days.find(x=>x.id==cur))cur=S.days[0]?.id||null;
  const a=document.activeElement;if(a&&(a.tagName=='INPUT'||a.tagName=='SELECT'||a.tagName=='TEXTAREA')){pend=true;return}rerender()}catch(err){}}
-document.addEventListener('focusout',()=>{if(pend)setTimeout(()=>{const a=document.activeElement;if(pend&&!(a&&(a.tagName=='INPUT'||a.tagName=='TEXTAREA'))){pend=false;if(!dirty)rerender()}},200)});
+document.addEventListener('focusout',()=>{if(pend)setTimeout(()=>{const a=document.activeElement;if(pend&&!(a&&(a.tagName=='INPUT'||a.tagName=='TEXTAREA'))){pend=false;if(!dirty)keepRender()}},200)});
 
 async function init(){
  const Lc=await lget();if(Lc&&Array.isArray(Lc.days))adopt(Lc);
@@ -975,7 +975,7 @@ const MSGM={cut:{
  de:['r','Fora do objetivo','O peso desce e as cargas não sobem: estás em défice. Aumenta as calorias.'],
  ue:['y','Peso a subir, cargas paradas','Cuidado para o bulk não ser só gordura: confirma que progrides no treino e que o excedente não é exagerado.']}};
 // Versão da app (sobe a cada atualização)
-const APP_VER='1.6',APP_DATE='22/12/2026';
+const APP_VER='1.7',APP_DATE='23/12/2026';
 // Exportar / importar todos os dados (inclui as fotos dentro do ficheiro)
 let xmsg='',xbusy=false,pendingImp=null,pendingName='',cpTxt='',pasteOpen=false;
 // alternativa quando não dá para guardar ficheiros: copiar os dados como texto (as fotos ficam só como referência)
@@ -1002,13 +1002,13 @@ async function exportData(){if(xbusy)return;xbusy=true;try{const data=JSON.parse
  catch(err){const c=err&&err.code;if(c!='declined'&&c!='rate_limited'){offerCopy('Não deu para guardar o ficheiro aqui. Copia os dados como texto ou abre a app no browser.');return}xs(c=='declined'?'Exportação cancelada.':c=='host_unavailable'?'A app do Claude neste telemóvel não guarda ficheiros. Abre a app no browser ou no computador para exportar.':c=='rate_limited'?'Espera um pouco e tenta de novo.':'Não consegui guardar o ficheiro'+(err&&err.message?': '+err.message:'.'))}}
  catch(err){xs('Não consegui exportar: '+(err&&err.message||err))}finally{xbusy=false}}
 async function doImport(){if(xbusy||!pendingImp)return;xbusy=true;try{const d=pendingImp,l=imgSlots(d);let i=0;
- for(const[o,k]of l){i++;const im=o[k];if(im&&typeof im.url=='string'&&im.url.startsWith('data:image/')){if(assets){xs(`A guardar as fotos ${i}/${l.length}…`);try{const r=await assets.upload(d2b(im.url));o[k]={id:r.id}}catch(err){}}}else if(!(im&&im.id&&assets))delete o[k]}
+ for(const[o,k]of l){i++;const im=o[k];if(im&&typeof im.url=='string'&&im.url.startsWith('data:image/')){if(assets){xs(`A guardar as fotos ${i}/${l.length}…`);try{const r=await assets.upload(d2b(im.url));o[k]={id:r.id}}catch(err){}}}else if(!(im&&(im.f||im.id&&assets)))delete o[k]}
  adopt(d);S.ts=Date.now();cur=S.days[0]?.id||null;openMeal=null;openOpt=null;ofEdit=null;pendingImp=null;save();shSync();rerender();xs('Dados importados ✓')}
  catch(err){xs('Não consegui importar: '+(err&&err.message||err))}finally{xbusy=false}}
 function vHome(){const card=(m,t,s,d,g)=>`<button class="goalc ${m} ${S.mode==m?'last':''}" data-a="mode" data-m="${m}"><span class="gt">${t}</span><span class="gs">${s}</span><span class="gd">${d}</span><span class="gm">${g}</span>${S.mode==m?'<span class="gl">Último escolhido</span>':''}<span class="go">Entrar →</span></button>`;
  return `<div class="home"><div class="brand"><div class="logo">FS</div><h1>FS<span>fitness</span></h1><p>por Fábio Santos</p></div><p class="q">Qual é o teu objetivo agora?</p>`+
  card('cut','Cut','Perder gordura','Défice calórico de 300–500 kcal por dia, proteína alta e cargas mantidas para não perder músculo.','Meta: −0,5% a −1% do peso por semana')+
- card('bulk','Bulk','Ganhar massa','Excedente calórico de 250–400 kcal por dia, proteína suficiente e cargas sempre a progredir.','Meta: +0,25% a +0,5% do peso por semana')+vIO()+`<p class="ver">FSfitness · versão ${APP_VER} · ${APP_DATE}</p>`+'</div>'}
+ card('bulk','Bulk','Ganhar massa','Excedente calórico de 250–400 kcal por dia, proteína suficiente e cargas sempre a progredir.','Meta: +0,25% a +0,5% do peso por semana')+vCloud()+vIO()+`<p class="ver">FSfitness · versão ${APP_VER} · ${APP_DATE}</p>`+'</div>'}
 const BACK=a=>`<button class="back" data-a="${a}" aria-label="Voltar atrás" title="Voltar atrás"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 5l-7 7 7 7"/></svg></button>`;
 function vMode(){if(!S.mode)return '';const c=S.mode=='cut',W=S.checks.filter(x=>x.w!=null).sort((a,b)=>a.d.localeCompare(b.d));let rt='';
  if(W.length>=2){const a=W[W.length-2],b=W[W.length-1],dd=ddiff(a.d,b.d);if(dd>0){const r=(b.w/a.w-1)*100/dd*7,lo=c?-1:.25,hi=c?-.5:.5,ok=r>=lo-.05&&r<=hi+.05;
@@ -1049,7 +1049,7 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(
  if(a=='lbx'){closeLb();return}
  if(a=='finx'){if(ev.target.closest('.fbox')&&!ev.target.closest('button'))return;closeFin();return}
  try{
- if(a!='rmday'&&a!='rmex'&&a!='rmchk'&&a!='rmopt'&&a!='gapply'&&a!='rmplan'&&a!='erm')armed=null;
+ if(a!='rmday'&&a!='rmex'&&a!='rmchk'&&a!='rmopt'&&a!='gapply'&&a!='rmplan'&&a!='erm'&&a!='cout')armed=null;
  if(a!='wend')justFin=null;
  if(a=='tab'){justChk=null;tab=t.dataset.t;render();scrollTo(0,0);return}
  else if(a=='mode'){S.mode=t.dataset.m;screen='app';save();render();scrollTo(0,0);return}
@@ -1089,6 +1089,11 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(
  else if(a=='hall'){histAll[id]=!histAll[id]}
  else if(a=='fin'){if(!S.done||typeof S.done!='object')S.done={};S.done[dkey(id)]=1;const lim=addD(today(),-90);for(const k in S.done)if(k.split('|')[1]<lim)delete S.done[k];save();$('st').textContent='Exercício guardado ✓'}
  else if(a=='reopen'){if(S.done)delete S.done[dkey(id)];save()}
+ else if(a=='copen'){cOpen=true;cmsg=''}
+ else if(a=='cclose'){cOpen=false;cmsg=''}
+ else if(a=='clogin'){cLogin();return}
+ else if(a=='csync'){cSync(true);return}
+ else if(a=='cout'){if(armed!='cout')armed='cout';else{armed=null;cLogout();return}}
  else if(a=='exp'){exportData();return}
  else if(a=='cpy'){copyTxt();return}
  else if(a=='cpx'){cpTxt='';xmsg=''}
@@ -1126,14 +1131,14 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(
  else if(a=='saveex'){const x=D().ex.find(q=>q.id==id),n=$('en-'+id).value.trim();if(n)x.n=n;x.s=$('es-'+id).value.trim()||x.s;editing=null;save()}
  else if(a=='rmex'){if(armed!=id){armed=id}else{D().ex=D().ex.filter(q=>q.id!=id);delete S.logs[id];armed=null;editing=null;save()}}
  else if(a=='log'&&cKind((D()?.ex.find(q=>q.id==id)||{}).n)){const x=D().ex.find(q=>q.id==id),ck=cKind(x.n),er=$('e-'+id);let e;
-  if(ck=='reps'){const r=parseInt($('r-'+id).value,10);if(!(r>0)){er.textContent='Indica as repetições.';$('r-'+id).focus();return}e={d:today(),r}}
-  else{const t=num($('t-'+id).value);if(!(t>0)){er.textContent='Indica o tempo em minutos (ex.: 25 ou 12,5).';$('t-'+id).focus();return}e={d:today(),t:r1(t)};
+  if(ck=='reps'){const r=parseInt($('r-'+id).value,10);if(!(r>0)){er.textContent='Indica as repetições.';$('r-'+id).focus();return}e={d:today(),r,i:lid()}}
+  else{const t=num($('t-'+id).value);if(!(t>0)){er.textContent='Indica o tempo em minutos (ex.: 25 ou 12,5).';$('t-'+id).focus();return}e={d:today(),t:r1(t),i:lid()};
    if(ck=='td'){const kv=$('km-'+id).value.trim();if(kv!==''){const km=num(kv);if(km==null||km<0){er.textContent='Distância inválida (ex.: 5,2).';return}e.km=Math.round(km*100)/100}}}
   S.logs[id]=[...L(id),e];save();rerender();$('st').textContent='Registado: '+cLine(e,ck);return}
  else if(a=='log'){const r=parseInt($('r-'+id).value,10),kv=$('k-'+id).value.trim(),kg=kv===''?0:num(kv),er=$('e-'+id);
   if(!(r>0)){er.textContent='Indica as repetições.';$('r-'+id).focus();return}
   if(kg==null||kg<0){er.textContent='Carga inválida (ex.: 12,5).';return}
-  S.logs[id]=[...L(id),{d:today(),r,kg}];save();rerender();const ri=$('r-'+id);if(ri)ri.focus();$('st').textContent=`Série: ${r} × ${r1(kg)} kg = ${r1(r*kg)} kg`;return}
+  S.logs[id]=[...L(id),{d:today(),r,kg,i:lid()}];save();rerender();const ri=$('r-'+id);if(ri)ri.focus();$('st').textContent=`Série: ${r} × ${r1(kg)} kg = ${r1(r*kg)} kg`;return}
  else if(a=='rmph'){const x=D().ex.find(q=>q.id==id);if(x){const old=x.img&&x.img.id,k='e:'+nrm(x.n);delete x.img;save();if(old&&SH[k]==old&&assets)shSet({[k]:null})}}
  else if(a=='rmset'){const arr=[...L(id)];arr.splice(+t.dataset.j,1);S.logs[id]=arr;save()}
  rerender()}catch(err){$('st').textContent='Erro: '+err.message}});
@@ -1141,7 +1146,7 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(
 document.addEventListener('change',async ev=>{if(ev.target.dataset.imp){const f=ev.target.files[0];ev.target.value='';if(!f)return;
   try{const j=JSON.parse(await f.text()),d=j&&j.data?j.data:j;if(!d||!Array.isArray(d.days))throw new Error('este ficheiro não é uma cópia da FSfitness');pendingImp=d;pendingName=f.name;xmsg=''}catch(err){pendingImp=null;xmsg='Não consegui ler o ficheiro: '+err.message}rerender();return}
  const fo=ev.target.dataset.fo;if(fo){const f=ev.target.files[0],o=findOpt(fo);if(!f||!o)return;
-  fobusy=fo;rerender();$('st').textContent='A carregar foto…';try{o.img=await store(f);save();shSync();$('st').textContent='Foto guardada ✓'}catch(err){$('st').textContent='Não consegui guardar a foto'}fobusy=null;rerender();return}
+  fobusy=fo;rerender();$('st').textContent='A carregar foto…';try{const im=await store(f),o2=findOpt(fo);if(o2)o2.img=im;save();shSync();$('st').textContent='Foto guardada ✓'}catch(err){$('st').textContent='Não consegui guardar a foto'}fobusy=null;rerender();return}
  const dk=ev.target.dataset.dp;if(dk){const f=ev.target.files[0];if(!f)return;
   const keep={w:$('cw').value,d:$('cd').value};dbusy=dk;rerender();$('cw').value=keep.w;$('cd').value=keep.d;$('st').textContent='A carregar foto…';
   try{draft[dk]=await store(f);$('st').textContent='Foto pronta'}catch(err){$('st').textContent='Não consegui guardar a foto'}dbusy=null;rerender();$('cw').value=keep.w;$('cd').value=keep.d;return}
@@ -1151,14 +1156,147 @@ document.addEventListener('change',async ev=>{if(ev.target.dataset.imp){const f=
  if(ev.target.id=='ca'){cA=ev.target.value;rerender();return}if(ev.target.id=='cb'){cB=ev.target.value;rerender();return}
  const pid=ev.target.dataset.ph;if(pid){const f=ev.target.files[0],x=D()?.ex.find(q=>q.id==pid);if(!f||!x)return;
   busy=pid;rerender();$('st').textContent='A carregar foto…';
-  try{x.img=await store(f);save();shSync()}catch(err){$('st').textContent='Não consegui guardar a foto'}busy=null;rerender();return}
+  try{const im=await store(f);S.days.forEach(d=>d.ex.forEach(q=>{if(q.id==pid)q.img=im}));save();shSync()}catch(err){$('st').textContent='Não consegui guardar a foto'}busy=null;rerender();return}
  if(ev.target.id=='dn'){const d=D();if(d){d.n=ev.target.value.trim()||d.n;save();vDays()}}});
-document.addEventListener('keydown',ev=>{if(ev.key=='Escape'){closeLb();return}if(ev.key!='Enter')return;const id=ev.target.id||'';
+document.addEventListener('keydown',ev=>{if(ev.key=='Escape'){closeLb();return}if(ev.key!='Enter')return;const id=ev.target.id||'';if(id=='cpw'){cLogin();return}
  if(/^(r|k|t|km)-/.test(id))$('v').querySelector(`[data-a="log"][data-id="${id.slice(id.indexOf('-')+1)}"]`)?.click();
  else if(id=='nn'||id=='ns')$('v').querySelector('[data-a="addex"]')?.click();
  else if(id=='dn'||id=='pname')ev.target.blur();else if(id=='pn')$('v').querySelector('[data-a="mkok"]')?.click()});
 document.addEventListener('input',ev=>{if(ev.target.id!='lq')return;libQ=ev.target.value;const l=$('ll'),c=$('lc');if(l)l.innerHTML=vLibList();if(c)c.style.display=libQ.trim()?'none':''});
 
-init();
+// ===== Sincronização entre telemóveis (Supabase) =====
+// Os dados ficam sempre primeiro no telemóvel. Quando há internet, cruza-os com os da conta:
+// base = última versão sincronizada, por isso o que mudou em cada telemóvel é juntado sem se perder nada.
+const SUPA_URL='',SUPA_KEY=''; // opcional: podes escrever aqui o endereço e a chave PÚBLICA (publishable) do projeto
+const CK='fs_conta',CC='fs_ligacao';
+const jget=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(err){return null}},jset=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(err){}};
+let cs=jget(CK),cmeta=null,cOpen=false,cBusy=false,cAgain=false,ctm,cmsg='',cLast=null,cFail=0;
+const cOn=()=>!window.claude&&!!cs;
+const ccfg=()=>SUPA_URL&&SUPA_KEY?{url:SUPA_URL,key:SUPA_KEY}:jget(CC);
+const lid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const isO=v=>v&&typeof v=='object'&&!Array.isArray(v),cp=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':isO(v)?'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':v===undefined?'u':JSON.stringify(v);
+const ceq=(a,b)=>canon(a)===canon(b);
+class CErr extends Error{constructor(m,s,c){super(m);this.s=s;this.c=c}}
+async function cfetch(path,o={},tok){const c=ccfg();if(!c)throw new CErr('Falta a ligação ao Supabase.');let r;
+ const ac=new AbortController(),to=setTimeout(()=>ac.abort(),25000);
+ try{r=await fetch(c.url+path,{method:o.m||'GET',signal:ac.signal,cache:'no-store',headers:{apikey:c.key,'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{}),...(o.p?{Prefer:o.p}:{})},body:o.b?JSON.stringify(o.b):undefined});
+  const tx=await r.text();let j=null;try{j=tx?JSON.parse(tx):null}catch(err){}
+  if(!r.ok)throw new CErr((j&&(j.msg||j.message||j.error_description))||'erro '+r.status,r.status,j&&(j.error_code||j.code||j.error));return j}
+ catch(err){if(err instanceof CErr)throw err;throw new CErr('rede',0)}finally{clearTimeout(to)}}
+const cSess=j=>({at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,uid:j.user.id,email:j.user.email});
+async function ctok(force){if(!force&&cs.exp-Date.now()>60000)return cs.at;
+ const old=cs;try{const j=await cfetch('/auth/v1/token?grant_type=refresh_token',{m:'POST',b:{refresh_token:cs.rt}});if(cs!==old)throw new CErr('conta',-1);cs=cSess(j);jset(CK,cs);return cs.at}
+ catch(err){if(cs===old&&(err.s==400||err.s==401||err.s==403)){cs=null;jset(CK,null);cOpen=true;throw new CErr('sessao',-2)}throw err}}
+async function capi(path,o){try{return await cfetch(path,o,await ctok())}catch(err){if(err.s==401&&cs)return cfetch(path,o,await ctok(true));throw err}}
+function cErrTxt(e){const c=e&&e.c,s=e&&e.s;
+ if(s===0)return navigator.onLine===false?'Sem internet. Está tudo guardado neste telemóvel e sincroniza quando houver rede.':'Não consegui chegar ao Supabase. Confirma o endereço e se o projeto não está em pausa.';
+ if(s==-2)return 'A sessão terminou. Entra outra vez.';
+ if(c=='invalid_credentials'||c=='invalid_grant')return 'Email ou palavra-passe errados.';
+ if(c=='email_not_confirmed')return 'Esta conta ainda não está confirmada. No Supabase, cria o utilizador com «Auto Confirm User» ligado.';
+ if(c=='PGRST205'||c=='42P01'||c=='42501'||s==404)return 'Faltam as tabelas no Supabase. Corre primeiro o texto do ficheiro SQL no SQL Editor.';
+ if(s==401)return 'A chave não foi aceite. Confirma que copiaste a chave pública (publishable) inteira.';
+ if(s==540)return 'O projeto está em pausa. Abre o Supabase e carrega em Resume project.';
+ return 'Erro ao sincronizar: '+((e&&e.message)||e)}
+
+// --- juntar versões ---
+const ATOM=new Set(['active','img','f','c','l']);
+function m3(b,l,r,key,lw){if(ceq(l,r))return r;
+ if(b===undefined){if(l==null)return r;if(r==null)return l}
+ if(ceq(l,b))return r;if(ceq(r,b))return l;
+ if(l===undefined)return r;if(r===undefined)return l;
+ if(Array.isArray(l)&&Array.isArray(r)){const B=Array.isArray(b)?b:[];
+  if(key=='#log')return mLog(B,l,r);
+  if([...l,...r].every(x=>isO(x)&&x.id))return mIds(B,l,r,lw);
+  return lw?l:r}
+ if(isO(l)&&isO(r)&&!ATOM.has(key)){const o={},B=isO(b)?b:{};for(const k of new Set([...Object.keys(r),...Object.keys(l)])){const v=m3(B[k],l[k],r[k],key=='logs'?'#log':k,lw);if(v!==undefined)o[k]=v}return o}
+ return lw?l:r}
+function mIds(b,l,r,lw){const M=a=>new Map(a.map(x=>[x.id,x])),mb=M(b),ml=M(l),mr=M(r),ids=a=>a.map(x=>x.id).filter(i=>mb.has(i)&&ml.has(i)&&mr.has(i)).join();
+ const first=ids(l)==ids(b)?r:l,out=[];
+ for(const id of new Set([...first,...(first==r?l:r)].map(x=>x.id))){const v=m3(mb.get(id),ml.get(id),mr.get(id),'#it',lw);if(v!==undefined)out.push(v)}return out}
+// séries registadas: junta as dos dois lados, respeita as apagadas e não duplica
+function mLog(b,l,r){const C=a=>{const m=new Map();a.forEach(x=>{const k=canon(x);m.set(k,(m.get(k)||0)+1)});return m},B=C(b),L_=C(l),R=C(r),out=[],use=new Map();
+ for(const k of new Set([...R.keys(),...L_.keys()])){const x=B.get(k)||0,y=L_.get(k)||0,z=R.get(k)||0;use.set(k,y==x?z:z==x?y:y>x&&z>x?Math.max(y,z):Math.min(y,z))}
+ for(const x of [...r,...l]){const k=canon(x),n=use.get(k)||0;if(n>0){out.push(x);use.set(k,n-1)}}
+ return out.map((x,i)=>[x,i]).sort(([a,i],[c,j])=>a.d<c.d?-1:a.d>c.d?1:(a.i||'')<(c.i||'')?-1:(a.i||'')>(c.i||'')?1:i-j).map(([x])=>x)}
+// a mesma coisa criada nos dois telemóveis tem ids diferentes: reconhece-a pelo nome
+function cAlign(b,l,r){l=cp(l);const fst=!b;
+ const mk=(la,ra,ba,nm,add)=>{const mp=new Map(),lh=new Set(la.map(x=>x.id)),bh=new Set((ba||[]).map(x=>x.id)),rh=new Set(ra.map(x=>x.id)),used=new Set();
+  la.forEach(x=>{if(bh.has(x.id)||rh.has(x.id))return;const y=ra.find(q=>!lh.has(q.id)&&!bh.has(q.id)&&!used.has(q.id)&&nm(q)==nm(x));if(y){used.add(y.id);mp.set(x.id,y.id)}});return mp};
+ for(const pk in l.food||{})for(const mk2 in l.food[pk]||{}){const la=l.food[pk][mk2],ra=((r.food||{})[pk]||{})[mk2];if(!Array.isArray(la)||!Array.isArray(ra))continue;
+  const mp=mk(la,ra,(((b||{}).food||{})[pk]||{})[mk2],x=>nrm(x.n||''));la.forEach(x=>{if(mp.has(x.id))x.id=mp.get(x.id)})}
+ if(!fst)return l;
+ const pm=mk(l.plans||[],r.plans||[],[],x=>nrm(x.n||''));(l.plans||[]).forEach(p=>{if(pm.has(p.id))p.id=pm.get(p.id)});(l.days||[]).forEach(d=>{if(pm.has(d.p))d.p=pm.get(d.p)});
+ const dm=mk(l.days||[],r.days||[],[],x=>(x.p||'')+'|'+nrm(x.n||'')),em_=new Map();
+ (l.days||[]).forEach(d=>{if(dm.has(d.id))d.id=dm.get(d.id);const rd=(r.days||[]).find(q=>q.id==d.id);if(rd)mk(d.ex||[],rd.ex||[],[],x=>nrm(x.n||'')).forEach((v,k)=>em_.set(k,v))});
+ const rk=(o,f)=>{const n={};for(const k in o||{}){const q=f(k);if(!(q in n))n[q]=o[k];else if(Array.isArray(n[q]))n[q]=n[q].concat(o[k])}return n},eid=k=>em_.get(k)||k;
+ (l.days||[]).forEach(d=>(d.ex||[]).forEach(x=>x.id=eid(x.id)));l.logs=rk(l.logs,eid);l.done=rk(l.done,k=>{const[a,c]=k.split('|');return eid(a)+'|'+c});l.fin=rk(l.fin,k=>dm.get(k)||k);
+ for(const k in l.arch||{})l.arch[k]=eid(l.arch[k]);if(l.active&&dm.has(l.active.id))l.active.id=dm.get(l.active.id);
+ const cm=mk(l.checks||[],r.checks||[],[],x=>x.d+'|'+x.w);(l.checks||[]).forEach(c=>{if(cm.has(c.id))c.id=cm.get(c.id)});
+ return l}
+function cMerge(b,l,r){const lw=(l.ts||0)>=(r.ts||0),o=m3(b||undefined,cAlign(b,l,r),r,'',lw);o.ts=Math.max(l.ts||0,r.ts||0);return o}
+
+// --- fotos: na conta ficam numa tabela à parte; nos dados vai só a referência ---
+async function cHash(s){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(h)].slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('')}
+const isD=im=>!!im&&typeof im.url=='string'&&im.url.startsWith('data:image/');
+const cNew=()=>imgSlots(S).map(([o,k])=>o[k]).filter(im=>isD(im)&&(!im.f||!cmeta.up.includes(im.f)));
+function cStrip(d){const o=cp(d);imgSlots(o).forEach(([x,k])=>{if(x[k].f)x[k]={f:x[k].f};else delete x[k]});return o}
+function cHydrate(d,ex){const u=new Map(Object.entries(ex||{}));imgSlots(S).forEach(([o,k])=>{const im=o[k];if(im.f&&isD(im))u.set(im.f,im.url)});const o=cp(d);imgSlots(o).forEach(([x,k])=>{const f=x[k].f;if(f&&u.has(f))x[k]={f,url:u.get(f)}});return o}
+const cSaveMeta=()=>IDB.set('conta',cp(cmeta)).catch(()=>{});
+function cAdopt(d){adopt(d);lset(cp(S));if(!S.days.find(x=>x.id==cur))cur=S.days[0]?.id||null}
+// redesenha sem apagar o que estás a escrever
+function cRedraw(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){pend=true;return}keepRender()}
+function keepRender(){const v=[...document.querySelectorAll('#v input[id]:not([type=file]),#v textarea[id]')].filter(e=>e.value!==e.defaultValue).map(e=>[e.id,e.value]);rerender();v.forEach(([i,x])=>{const e=$(i);if(e)e.value=x})}
+function cSt(t){cmsg=t;const e=$('cst');if(e)e.textContent=t}
+function cSoon(ms=1200){if(!cOn())return;clearTimeout(ctm);ctm=setTimeout(()=>cSync(),ms)}
+const CQ='/rest/v1/fs_dados?user_id=eq.';
+async function cSync(loud){if(!cOn())return;if(cBusy){cAgain=true;return}cBusy=true;cAgain=false;let ch=false;const me=cs.uid,chk=()=>{if(!cs||cs.uid!=me)throw new CErr('conta',-1)};
+ if(loud)cSt('A sincronizar…');
+ try{if(!cmeta||cmeta.uid!=me){let m=null;try{m=await IDB.get('conta')}catch(err){}cmeta=m&&m.uid==me?m:{uid:me,rev:0,base:null,up:[]}}
+  for(let t=0;;t++){if(t>8)throw new CErr('tenta outra vez',1);chk();
+   const nw=cNew();let n=0;for(const im of nw){n++;if(nw.length>1)cSt(`A enviar fotos ${n}/${nw.length}…`);const u=im.url;if(!im.f)im.f=await cHash(u);
+    await capi('/rest/v1/fs_fotos?on_conflict=user_id,id',{m:'POST',p:'resolution=ignore-duplicates,return=minimal',b:{user_id:me,id:im.f,d:u}});chk();cmeta.up.push(im.f)}
+   if(nw.length){lset(cp(S));cSaveMeta()}
+   const q=await capi(CQ+me+(cmeta.rev>0?'&rev=neq.'+cmeta.rev:'')+'&select=rev,data');chk();
+   if(cNew().length)continue;
+   const row=q&&q[0],R=row?row.data:cmeta.rev>0?cmeta.base:null,rev=row?row.rev:cmeta.rev>0?cmeta.rev:0;
+   // daqui até ao envio não há esperas: nada do que registes se perde
+   const loc=cStrip(S),mg=R?cMerge(cmeta.base,loc,R):loc;
+   if(!ceq(mg,loc)){cAdopt(cHydrate(mg));ch=true}
+   const gone=R?imgSlots(R).map(([o,k])=>o[k].f).filter(f=>f&&!imgSlots(mg).some(([o,k])=>o[k].f==f)):[];
+   cmeta.base=R?cp(R):null;cmeta.rev=rev;cSaveMeta();
+   if(!R||!ceq(mg,R)){let ok;
+    if(!R){try{ok=await capi('/rest/v1/fs_dados',{m:'POST',p:'return=representation',b:{user_id:me,rev:1,data:mg}})}catch(err){if(err.s!=409)throw err}}
+    else ok=await capi(CQ+me+'&rev=eq.'+rev+'&select=rev',{m:'PATCH',p:'return=representation',b:{rev:rev+1,data:mg,updated_at:new Date().toISOString()}});
+    chk();
+    if(!ok||!ok.length){cmeta.rev=0;continue}
+    cmeta.base=mg;cmeta.rev=rev+1;
+    if(gone.length){cmeta.up=cmeta.up.filter(f=>!gone.includes(f));try{await capi('/rest/v1/fs_fotos?user_id=eq.'+me+'&id=in.('+gone.join(',')+')',{m:'DELETE',p:'return=minimal'})}catch(err){}}
+    cSaveMeta()}
+   break}
+  if(ch){cRedraw();ch=false;$('st').textContent='Atualizado do outro telemóvel ✓'}
+  const miss=()=>[...new Set(imgSlots(S).map(([o,k])=>o[k]).filter(im=>im.f&&!isD(im)).map(im=>im.f))].filter(f=>/^[0-9a-f]+$/.test(f)),ms=miss();
+  for(let i=0;i<ms.length;i+=8){cSt(`A receber fotos ${Math.min(i+8,ms.length)}/${ms.length}…`);const g=await capi('/rest/v1/fs_fotos?user_id=eq.'+me+'&id=in.('+ms.slice(i,i+8).join(',')+')&select=id,d');chk();
+   const ex={};(g||[]).forEach(x=>{if(isD({url:x.d})){ex[x.id]=x.d;if(!cmeta.up.includes(x.id))cmeta.up.push(x.id)}});if(Object.keys(ex).length){cAdopt(cHydrate(S,ex));cSaveMeta();cRedraw()}}
+  cFail=0;cLast=new Date();cSt('Sincronizado às '+cLast.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})+' ✓');if(/^(Guardado|Dados|A |Sem)/.test($('st').textContent))$('st').textContent='Sincronizado ✓'}
+ catch(err){if(err.s!=-1){cFail++;cSt(cErrTxt(err));if(!dirty)$('st').textContent=err.s==-2?'Entra outra vez na conta para sincronizar':'Guardado neste telemóvel ✓ · por sincronizar';if(err.s==-2)cRedraw();else cSoon(Math.min(60000,5000*cFail))}}
+ finally{cBusy=false;if(cAgain){cAgain=false;cSoon(300)}}}
+function vCloud(){if(window.claude)return '';
+ if(cs)return `<div class="card" style="margin:0"><p style="margin:0 0 4px"><b>🔄 Sincronização ligada</b></p><p class="mu sm" style="margin:0 0 10px;overflow-wrap:anywhere">${esc(cs.email||'')}</p><div class="row"><button class="btn" data-a="csync">Sincronizar agora</button><button class="ghost" data-a="cout">${armed=='cout'?'Confirmar':'Desligar'}</button></div><p id="cst" class="mu sm" role="status" style="margin:10px 0 0">${esc(cmsg)}</p></div>`;
+ if(!cOpen)return `<button class="ghost" style="width:100%" data-a="copen">🔄 Sincronizar com outro telemóvel</button>`;
+ const c=jget(CC)||{},f=(id,l,x)=>`<label class="fl">${l}<input id="${id}" autocapitalize="off" autocorrect="off" spellcheck="false" ${x}></label>`;
+ return `<div class="card" style="margin:0"><h2 style="margin:0">Ligar à tua conta</h2><p class="mu sm" style="margin:4px 0 0">Usa os mesmos dados nos dois telemóveis. O que já tens em cada um é juntado.</p>${SUPA_URL&&SUPA_KEY?'':f('cu','Endereço do projeto (Project URL)',`inputmode="url" placeholder="https://….supabase.co" value="${esc(c.url||'')}"`)+f('ck','Chave pública (publishable key)',`placeholder="sb_publishable_…" value="${esc(c.key||'')}"`)}${f('ce2','Email','type="email" autocomplete="username"')}${f('cpw','Palavra-passe','type="password" autocomplete="current-password"')}<div class="row" style="margin-top:12px"><button class="btn" data-a="clogin">Ligar</button><button class="ghost" data-a="cclose">Cancelar</button></div><p id="cst" class="sm" role="status" style="margin:10px 0 0;color:var(--bad)">${esc(cmsg)}</p></div>`}
+function cBadKey(k){if(/^sb_secret_/.test(k))return true;try{return JSON.parse(atob(k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role=='service_role'}catch(err){return false}}
+async function cLogin(){if(cBusy)return;if(!SUPA_URL||!SUPA_KEY){let u=$('cu').value.trim(),k=$('ck').value.trim();if(u&&!/^https?:/.test(u))u='https://'+u;try{const p=new URL(u);if(p.protocol!='https:')throw 0;u=p.origin}catch(err){cSt('Endereço inválido. É parecido com https://abcdef.supabase.co');return}
+  if(!k){cSt('Falta a chave pública.');return}if(cBadKey(k)){cSt('Essa é a chave secreta. Usa a chave pública (publishable), nunca a secreta.');return}jset(CC,{url:u,key:k})}
+ const e=$('ce2').value.trim(),p=$('cpw').value;if(!e||!p){cSt('Escreve o email e a palavra-passe.');return}
+ cSt('A ligar…');try{const j=await cfetch('/auth/v1/token?grant_type=password',{m:'POST',b:{email:e,password:p}});cs=cSess(j);jset(CK,cs);cOpen=false;cmsg='A sincronizar…';const a=document.activeElement;if(a&&a.blur)a.blur();rerender();cSync(true)}catch(err){cSt(cErrTxt(err))}}
+async function cLogout(){const at=cs.at;cs=null;cmeta=null;clearTimeout(ctm);jset(CK,null);IDB.set('conta',null).catch(()=>{});cmsg='';rerender();try{await cfetch('/auth/v1/logout?scope=local',{m:'POST'},at)}catch(err){}}
+document.addEventListener('visibilitychange',()=>{if(cOn())document.visibilityState=='visible'?cSoon(100):cSync()});
+addEventListener('online',()=>cSoon(300));
+setInterval(()=>{if(cOn()&&document.visibilityState=='visible'&&!cBusy&&!cFail)cSync()},30000);
+
+
+init().then(()=>cSoon(50));
 }
 </script></body></html>
