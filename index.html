@@ -346,7 +346,7 @@ function lastSess(id){const p=L(id).filter(l=>l.d<today()&&l.r!=null);if(!p.leng
 function lastBox(x,n){const s=lastSess(x.id);if(!s)return '';
  return `<div class="lastw"><div class="lh">Último treino · ${fdw(s.d)}</div>${s.ls.map((l,i)=>[l,i]).slice(-3).map(([l,i])=>`<div class="lr ${i==n?'nx':''}"><span>Série ${i+1}${i==n?' ← agora':''}</span><b>${l.kg>0?`${l.r} × ${fk(l.kg)} kg`:`${l.r} reps`}</b></div>`).join('')}</div>`}
 function phR(x,n){const s=lastSess(x.id),l=s&&s.ls[n];return l?`Reps (últ. ${l.r})`:'Reps'}
-function kgDef(x,n,prev){if(n>0&&prev&&prev.kg!=null)return r1(prev.kg);const s=lastSess(x.id),l=s&&s.ls[0];return l&&l.kg!=null?r1(l.kg):prev&&prev.kg!=null?r1(prev.kg):''}
+function kgDef(x,n,prev){if(n>0&&prev&&prev.kg!=null)return r1(prev.kg);const s=lastSess(x.id),l=s&&s.ls[0];return l&&l.kg!=null?r1(l.kg):prev&&prev.kg!=null?r1(prev.kg):x.rk>0?r1(x.rk):''}
 const finB=id=>`<button class="ghost fin" data-a="fin" data-id="${id}">✓ Terminar e guardar exercício</button>`;
 function doneBox(x){const n=L(x.id).filter(l=>l.d==today()).length;return `<div class="donebox"><span>✓ Concluído hoje · ${n} ${cKind(x.n)?'registo':'série'}${n==1?'':'s'}</span><button class="ghost" data-a="reopen" data-id="${x.id}">Reabrir</button></div>`}
 // Iniciar treino: pastas (planos) → dias → exercícios
@@ -377,12 +377,36 @@ function vEditDay(d){const have=new Set(d.ex.map(x=>nrm(x.n)));
  <div class="card" style="padding:8px 12px">${rows||'<p class="mu sm">Este dia ainda não tem exercícios.</p>'}</div>
  <div class="newex" style="margin-top:0"><h2>Adicionar exercício</h2><div class="ng"><input id="nn" placeholder="Nome (ex.: Agachamento)"><input id="ns" placeholder="4×10"><button class="btn" data-a="addex">Adicionar</button></div><div class="err" id="ne"></div>${vLib()}</div>
  <button class="btn gbig" style="margin-top:14px" data-a="edok">✓ Concluído</button>`}
-function vFolder(p){const ds=PD(p.id),nx=sugIn(ds),on=armed=='plan';
+// Versão 5/6 reps de um plano: copia os dias e recomenda a carga a partir das séries registadas (Epley)
+let hv=null,hvAll=true;
+const isComp=n=>/supino|agachamento|squat|press|remada|puxada|peso morto|afundo|hip thrust|dips|elevacoes (pegada|supinadas)/.test(nrm(n));
+function rec56(x){if(cKind(x.n))return null;const w=L(x.id).filter(l=>l.kg>0&&l.r>0);if(!w.length)return null;
+ const rc=w.filter(l=>l.d>addD(today(),-42)),v=l=>l.kg*(1+Math.min(l.r,15)/30),b=(rc.length?rc:w).reduce((m,l)=>v(l)>v(m)?l:m),k=nrm(x.n),s6=v(b)/1.2,s5=v(b)*6/7;
+ const st=/leg press|hack/.test(k)?5:/halter|arnold|goblet|martelo/.test(k)?2:s6<10?.5:2.5;
+ let a=Math.floor(s6/st+1e-6)*st;if(b.r>6&&a<=b.kg){const q=Math.round(s6/st)*st;a=q>b.kg&&q<=s5*1.04?q:b.kg}
+ return {b,a:r1(a),t:r1(Math.max(a,Math.round(s5/st)*st))}}
+const rkR=(a,t)=>t>a?`${fk(a)}–${fk(t)} kg`:`${fk(a)} kg`;
+const rkTxt=x=>x.rk>0?` · <b style="color:var(--ac2)">Recomendado ${rkR(x.rk,x.rt)}</b>`:'';
+const hvUse=x=>{const r=rec56(x);return r&&(hvAll||isComp(x.n))?r:null};
+const hvS=s=>(/^\s*(\d+)\s*[x×]/i.exec(s||'')||[0,3])[1]+'×5–6';
+function vHeavy(p){const ds=PD(p.id);
+ return `<div class="wpick"><div class="row">${BACK('hvno')}<h2 class="grow" style="margin:0">Versão 5/6 reps</h2></div>
+ <p class="mu sm" style="margin:0">Cria uma cópia de <b>${esc(p.n)}</b> com a carga recomendada para 5/6 reps, calculada com as tuas melhores séries das últimas 6 semanas. O plano atual e o histórico não mudam.</p>
+ <div class="seg" style="margin:0"><button data-a="hvm" data-v="1" class="${hvAll?'on':''}">Todos</button><button data-a="hvm" data-v="0" class="${hvAll?'':'on'}">Só os principais</button></div>
+ <p class="mu sm" style="margin:0">${hvAll?'Todos os exercícios com cargas registadas passam a 5/6 reps.':'Só os exercícios compostos passam a 5/6 reps. O isolamento fica com as reps atuais, o que poupa as articulações.'}</p>
+ ${ds.map(d=>`<div class="card" style="margin:0"><h2 style="margin-bottom:6px">${esc(d.n)}</h2>${d.ex.map(x=>{const r=hvUse(x);return `<div class="gi"><span class="grow">${esc(x.n)}<br><span class="mu sm">${r?`Agora ${r.b.r} × ${fk(r.b.kg)} kg`:cKind(x.n)?'Cardio, fica igual':rec56(x)?'Fica igual':'Sem cargas registadas, fica igual'}</span></span><b>${r?rkR(r.a,r.t):esc(x.s)}</b></div>`}).join('')}</div>`).join('')}
+ <div class="diag y" style="margin:0"><span class="sm">São estimativas. Aquece, começa pelo valor mais baixo e só sobe se fizeres 6 reps com boa técnica. No supino e no agachamento usa apoios de segurança ou pede ajuda.</span></div>
+ <button class="btn gbig" data-a="hvok">💪 Criar plano 5/6 reps</button></div>`}
+function mkHeavy(p){const ns=new Set(S.plans.map(q=>q.n)),b=p.n+' · 5/6 reps';let n=b,i=2;while(ns.has(n))n=b+' '+i++;const np={id:uid(),n,hv:1};
+ const nd=PD(p.id).map(d=>({id:uid(),n:d.n,p:np.id,ex:d.ex.map(x=>{const r=hvUse(x),o={...x,id:uid()};delete o.rk;delete o.rt;if(r){o.s=hvS(x.s);o.rk=r.a;o.rt=r.t}else{const c=!cKind(x.n)&&rec56(x);if(c)o.rk=o.rt=c.b.kg}return o})}));
+ S.plans.push(np);S.days.push(...nd);hv=null;pv=np.id}
+function vFolder(p){if(hv==p.id)return vHeavy(p);const ds=PD(p.id),nx=sugIn(ds),on=armed=='plan';
  return `<div class="wpick"><div class="row">${BACK('pvback')}<input class="tname grow" id="pname" value="${esc(p.n)}" aria-label="Nome do plano"></div>
  ${justFin?`<div class="next" style="border-color:#a7d9b9;background:linear-gradient(120deg,#e7f6ed,var(--pn) 70%);margin:0"><div><span class="ckb" style="width:40px;height:40px;font-size:20px">✓</span></div><div><div style="font-weight:600">Treino concluído!</div><div class="sm">${esc(justFin.n)} · ${justFin.sets} série${justFin.sets==1?'':'s'}${justFin.kg?' · '+fk(justFin.kg)+' kg':''}</div></div></div>`:''}
  <p class="mu sm" style="margin:0">${ds.length?'Escolhe o dia de treino para começar.':'Este plano ainda não tem dias. Adiciona o primeiro.'}</p>`+
  ds.map(d=>{const m=dayLast(d),n=d.ex.length,f=S.fin&&S.fin[d.id],ft=f==today(),sg=!ft&&nx&&d.id==nx.id&&ds.length>1;return `<div class="wd ${ft?'donec':sg?'sug':''}" style="padding:6px 8px 6px 4px"><button class="fopen fbtn" data-a="wgo" data-id="${d.id}"><span class="grow"><b>${esc(d.n)}</b><small>${n} exercício${n==1?'':'s'}${ft?' · <span class="ok">✓ Concluído hoje</span>':f?` · <span class="ok">✓</span> concluído ${fdw(f)}`:m?' · última vez '+fdw(m):' · ainda não feito'}</small></span>${sg?'<span class="tag">Sugerido</span>':''}${ft?'<span class="ckb">✓</span>':'<span class="go">→</span>'}</button><button class="ic" data-a="edday" data-id="${d.id}" aria-label="Editar dia" title="Editar exercícios">✎</button></div>`}).join('')+
  `<button class="ghost" style="width:100%" data-a="wnew">+ Adicionar dia</button>
+ ${!p.hv&&ds.some(d=>d.ex.some(rec56))?`<button class="ghost wgen" style="width:100%" data-a="hv">💪 Criar versão 5/6 reps</button>`:''}
  <button class="ghost danger ${on?'sure':''}" style="width:100%" data-a="rmplan">${on?'Confirmar: eliminar este plano':'🗑 Eliminar plano'}</button>${on?'<p class="mu sm" style="margin:0">Os dias e exercícios deste plano são apagados. As cargas registadas ficam guardadas: se voltares a criar um exercício com o mesmo nome, o histórico volta a aparecer.</p>':''}</div>`}
 const runBar=d=>`<div class="runbar"><div class="rt"><span class="dot"></span>Em treino<b>${esc(d.n)}</b></div><button class="ghost" data-a="wswap">Trocar</button><button class="btn" data-a="wend">Terminar</button></div>`;
 // Gerador de planos de treino (sem IA): regras + biblioteca de exercícios
@@ -485,7 +509,7 @@ function vEx(x){
  const head=editing==x.id
   ?`<div class="edit"><input id="en-${x.id}" value="${esc(x.n)}" aria-label="Nome do exercício"><input id="es-${x.id}" value="${esc(x.s)}" aria-label="Séries × reps"></div><div class="row" style="margin-bottom:10px"><button class="btn" data-a="saveex" data-id="${x.id}">Guardar</button><button class="ghost" data-a="canceled">Cancelar</button><span class="grow"></span><button class="ghost ${armed==x.id?'sure':''}" data-a="rmex" data-id="${x.id}">${armed==x.id?'Confirmar apagar':'Apagar exercício'}</button></div>`
   :`<div class="row"><h2 class="grow">${esc(x.n)}</h2><button class="ic" data-a="edit" data-id="${x.id}" aria-label="Editar">✎</button></div>
-   <div class="meta">Objetivo ${esc(x.s)}${cKind(x.n)?cMeta(x):(lastD?` · Última vez (${fd(lastD)}): ${r1(lastV)} kg`:'')+(rec!=null?` · Recorde ${r1(rec)} kg`:'')}</div>`;
+   <div class="meta">Objetivo ${esc(x.s)}${rkTxt(x)}${cKind(x.n)?cMeta(x):(lastD?` · Última vez (${fd(lastD)}): ${r1(lastV)} kg`:'')+(rec!=null?` · Recorde ${r1(rec)} kg`:'')}</div>`;
  const fin=`<input type="file" accept="image/*" class="hid" data-ph="${x.id}">`,s=x.img?src(x.img):shImg('e:'+nrm(x.n));
  const photo=busy==x.id?`<div class="addph">A carregar foto…</div>`
   :s?`<div class="ph pic"><span class="bgb" style="background-image:url(${esc(s)})"></span><img src="${esc(s)}" alt="${esc(x.n)}" loading="lazy" data-a="zoom" data-src="${esc(s)}" data-t="${esc(x.n)}"><span class="zh">⤢ Toca para abrir</span><div class="pa">${x.img?`<label>Trocar${fin}</label><button data-a="rmph" data-id="${x.id}">Remover</button>`:`<label>Usar foto minha${fin}</label>`}</div></div>`
@@ -975,7 +999,7 @@ const MSGM={cut:{
  de:['r','Fora do objetivo','O peso desce e as cargas não sobem: estás em défice. Aumenta as calorias.'],
  ue:['y','Peso a subir, cargas paradas','Cuidado para o bulk não ser só gordura: confirma que progrides no treino e que o excedente não é exagerado.']}};
 // Versão da app (sobe a cada atualização)
-const APP_VER='1.7',APP_DATE='23/12/2026';
+const APP_VER='1.8',APP_DATE='23/12/2026';
 // Exportar / importar todos os dados (inclui as fotos dentro do ficheiro)
 let xmsg='',xbusy=false,pendingImp=null,pendingName='',cpTxt='',pasteOpen=false;
 // alternativa quando não dá para guardar ficheiros: copiar os dados como texto (as fotos ficam só como referência)
@@ -1076,6 +1100,10 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(
  else if(a=='erm'){if(armed!=id){armed=id}else{const d=D();if(d){const o=d.ex.find(q=>q.id==id);if(o){if(!S.arch||typeof S.arch!='object')S.arch={};if(L(o.id).length&&!S.arch[nrm(o.n)])S.arch[nrm(o.n)]=o.id;d.ex=d.ex.filter(q=>q.id!=id)}armed=null;save()}}}
  else if(a=='pv'){pv=id;mkPlan=false;render();scrollTo(0,0);return}
  else if(a=='pvback'){pv=null}
+ else if(a=='hv'){hv=pv;hvAll=true;render();scrollTo(0,0);return}
+ else if(a=='hvno'){hv=null;render();scrollTo(0,0);return}
+ else if(a=='hvm'){hvAll=t.dataset.v=='1'}
+ else if(a=='hvok'){const p=S.plans.find(q=>q.id==hv);if(p){mkHeavy(p);save();render();scrollTo(0,0);$('st').textContent='Plano 5/6 reps criado ✓'}return}
  else if(a=='mkplan'){mkPlan=true}
  else if(a=='mkno'){mkPlan=false}
  else if(a=='mkok'){const n=($('pn').value||'').trim()||'O meu plano',p={id:uid(),n};if(!Array.isArray(S.plans))S.plans=[];S.plans.push(p);mkPlan=false;pv=p.id;save();render();scrollTo(0,0);$('st').textContent='Plano criado ✓';return}
